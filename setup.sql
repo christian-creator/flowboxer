@@ -4,7 +4,7 @@
 
 create table if not exists public.flow_docs (
   user_id    uuid        not null default auth.uid() references auth.users (id) on delete cascade,
-  key        text        not null,            -- the id of one flow, or img:<id> for one picture from a node's notes
+  key        text        not null,            -- the id of one flow, img:<id> for one picture from a node's notes, or cfg:projects for the list of projects
   data       jsonb       not null,            -- the flow (name, nodes, connectors, notes), or the picture
   updated_at timestamptz not null default now(),
   primary key (user_id, key)

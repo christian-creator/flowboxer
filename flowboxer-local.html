@@ -76,7 +76,53 @@ kbd{font:500 11px var(--mono);border:1px solid var(--line);border-radius:4px;pad
 .menu>div button.danger{color:var(--danger)}
 
 /* canvas */
-.stagewrap{flex:1;position:relative;min-height:0}
+.btn.danger{color:var(--danger)}
+.btn.danger:hover:not(:disabled){border-color:var(--danger)}
+/* the list of flows on the left: projects are folders, "Unsorted" holds the flows that are in none */
+.body{flex:1;display:flex;min-height:0;position:relative}
+.side{width:248px;flex:none;border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:#fafbfa;-webkit-user-select:none;user-select:none}
+.sidehead{display:flex;align-items:center;gap:2px;padding:10px 8px 4px 14px}
+.sidehead .label{flex:1}
+.sbtn{padding:4px 7px;border-radius:6px;font-size:13px;font-weight:500;color:var(--muted);white-space:nowrap}
+.sbtn:hover{background:var(--hover);color:var(--ink)}
+.tree{flex:1;overflow:auto;padding:0 8px 10px}
+.proj{margin-top:6px;border:1px solid transparent;border-radius:9px}
+.proj.drop{background:var(--accent-soft);border-color:var(--accent)}
+.prow{display:flex;align-items:center;gap:2px;border-radius:7px}
+.prow:hover{background:var(--hover)}
+.proj.drop .prow:hover{background:none}
+.ptog{flex:1;min-width:0;display:flex;align-items:center;gap:6px;padding:5px 4px 5px 6px;text-align:left;font-weight:600;font-size:13.5px}
+.ptog i{width:10px;flex:none;font-style:normal;font-size:10px;color:var(--muted);transition:transform .12s;transform:rotate(90deg)}
+.proj.shut .ptog i{transform:none}
+.ptog span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ptog small{font:400 11px var(--mono);color:var(--muted)}
+.proj.loose .ptog{color:var(--muted)}
+.pact{width:22px;height:22px;flex:none;border-radius:6px;color:var(--muted);opacity:0;font-size:14px;line-height:1}
+.prow:hover .pact,.pact:focus-visible{opacity:1}
+.pact:hover{background:#fff;color:var(--ink)}
+.pact.rm:hover{color:var(--danger)}
+@media (hover:none){.pact{opacity:1}}
+.pname{flex:1;min-width:0;margin:2px 4px;border:1px solid var(--accent);border-radius:6px;padding:3px 6px;font-weight:600;font-size:13.5px;background:#fff;outline:2px solid var(--accent-soft)}
+.proj.shut .plist{display:none}
+.frow{display:block;width:100%;text-align:left;padding:5px 8px 5px 24px;border-radius:7px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.frow:hover{background:var(--hover)}
+.frow[aria-current=true]{background:var(--accent-soft);font-weight:600}
+.frow.dragging{opacity:.4}
+.proj.drop .frow:hover{background:none}
+.pnone{margin:0;padding:3px 8px 6px 24px;color:var(--muted);font-size:12.5px}
+.sidetip{margin:12px 6px 0;color:var(--muted);font-size:12.5px;line-height:1.5}
+.sidefoot{border-top:1px solid var(--line);padding:6px 8px}
+.ghost{position:fixed;z-index:50;pointer-events:none;background:var(--ink);color:#fff;border-radius:8px;padding:5px 10px;font-size:13px;max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 8px 22px rgba(0,0,0,.25)}
+body.fdrag,body.fdrag *{cursor:grabbing!important}
+@media (max-width:760px){.side{position:absolute;left:0;top:0;bottom:0;z-index:9;box-shadow:0 12px 32px rgba(0,0,0,.16)}}
+/* the question before something is deleted */
+.ask{border:1px solid var(--line);border-radius:14px;padding:22px 22px 18px;width:min(400px,calc(100vw - 32px));box-shadow:0 20px 60px rgba(0,0,0,.2);color:var(--ink)}
+.ask::backdrop{background:rgba(23,32,29,.32)}
+.ask b{display:block;font:700 18px/1.3 var(--display);overflow-wrap:anywhere}
+.ask p{margin:8px 0 18px;color:var(--muted);font-size:14px}
+.ask div{display:flex;justify-content:flex-end;gap:8px}
+.ask .yes{background:var(--danger);border-color:var(--danger);color:#fff;font-weight:600}
+.stagewrap{flex:1;position:relative;min-height:0;min-width:0}
 .stage{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:default;background-image:radial-gradient(var(--line) 1px,transparent 1.3px);background-size:24px 24px}
 .stage.canpan{cursor:grab}
 .stage.panning{cursor:grabbing}
@@ -120,6 +166,8 @@ kbd{font:500 11px var(--mono);border:1px solid var(--line);border-radius:4px;pad
 .tb:hover:not(:disabled),.shp:hover{background:var(--hover)}
 .tb.danger{color:var(--danger)}
 .num{width:54px;border:1px solid var(--line);border-radius:7px;padding:4px 4px 4px 8px;font-size:14px;background:#fff}
+#fsize{width:44px;padding-right:6px;-moz-appearance:textfield;appearance:textfield}
+#fsize::-webkit-inner-spin-button,#fsize::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .num:focus{border-color:var(--accent);outline:2px solid var(--accent-soft)}
 .esw{border-width:0}
 .tb[aria-pressed=true]{background:var(--accent-soft);color:var(--accent)}
@@ -189,7 +237,7 @@ kbd{font:500 11px var(--mono);border:1px solid var(--line);border-radius:4px;pad
   <header class="top">
     <div class="brand"><i></i>Flowboxer<span class="ver"></span></div>
     <input type="text" id="title" aria-label="Name of this flow" maxlength="120" spellcheck="false">
-    <details class="menu" id="flows"><summary>Flows</summary><div id="flowlist"></div></details>
+    <button type="button" class="btn" id="bflows" aria-pressed="true" title="Show or hide the list of flows">Flows</button>
     <details class="menu" id="lay"><summary>Layout</summary><div>
       <button type="button" data-dir="right"><span>&rarr;&ensp;Sideways</span><small>left to right</small></button>
       <button type="button" data-dir="down"><span>&darr;&ensp;Downwards</span><small>top to bottom</small></button>
@@ -207,6 +255,7 @@ kbd{font:500 11px var(--mono);border:1px solid var(--line);border-radius:4px;pad
       <hr>
       <button type="button" id="xjson">Flow file with notes and figures (.json)</button>
     </div></details>
+    <button type="button" class="btn danger" id="bdelflow" title="Delete the flow that is open">Delete flow</button>
     <details class="menu right" id="acct"><summary>Account</summary><div>
       <span id="whoami"></span>
       <button type="button" id="bexport">Download backup (.json)</button>
@@ -217,6 +266,15 @@ kbd{font:500 11px var(--mono);border:1px solid var(--line);border-radius:4px;pad
     </div></details>
   </header>
 
+  <div class="body">
+  <aside class="side" id="side" aria-label="Your flows">
+    <div class="sidehead"><span class="label">Flows</span>
+      <button type="button" class="sbtn" id="snew" title="New flow, in Unsorted">+ Flow</button>
+      <button type="button" class="sbtn" id="sproj" title="New project: a folder for flows">+ Project</button>
+      <button type="button" class="sbtn" id="shide" title="Hide this list" aria-label="Hide the list of flows">&laquo;</button></div>
+    <div class="tree" id="tree"></div>
+    <div class="sidefoot"><button type="button" class="sbtn" id="sopen">Open a flow file...</button></div>
+  </aside>
   <div class="stagewrap" id="wrap">
     <div class="stage" id="stage">
       <svg id="svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Flowchart canvas"><g id="world"></g></svg>
@@ -235,9 +293,7 @@ kbd{font:500 11px var(--mono);border:1px solid var(--line);border-radius:4px;pad
         <i class="sep"></i>
         <button type="button" class="tb" id="bbold" title="Bold (Ctrl/Cmd+B)" aria-label="Bold"><b>B</b></button>
         <button type="button" class="tb" id="bital" title="Italic (Ctrl/Cmd+I)" aria-label="Italic"><i>I</i></button>
-        <button type="button" class="tb" id="bsm" title="Smaller text" aria-label="Smaller text">A&minus;</button>
-        <input type="number" class="num" id="fsize" min="8" max="72" step="1" inputmode="numeric" title="Text size (8 to 72)" aria-label="Text size">
-        <button type="button" class="tb" id="bbig" title="Larger text" aria-label="Larger text">A+</button>
+        <span class="label" title="Text size">Size</span><input type="number" class="num" id="fsize" min="8" max="72" step="1" inputmode="numeric" title="Text size: type a number from 8 to 72" aria-label="Text size">
         <i class="sep"></i>
         <button type="button" class="shp al" data-al="l" title="Text to the left" aria-label="Align text left"><svg viewBox="0 0 22 14"><path d="M3 2h16M3 7h10M3 12h13"/></svg></button>
         <button type="button" class="shp al" data-al="c" title="Text in the middle" aria-label="Centre text"><svg viewBox="0 0 22 14"><path d="M3 2h16M6 7h10M4.5 12h13"/></svg></button>
@@ -289,8 +345,11 @@ kbd{font:500 11px var(--mono);border:1px solid var(--line);border-radius:4px;pad
     <p class="hint"><kbd>Tab</kbd> child &nbsp; <kbd>Enter</kbd> sibling &nbsp; type to write &nbsp; drag on the page to select &nbsp; <kbd>Space</kbd>+drag to move the page &nbsp; drag a node to move it &nbsp; drag its dot to connect</p>
     <div class="zoom"><button type="button" id="zout" aria-label="Zoom out">&minus;</button><span id="zpct">100%</span><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zfit" title="Show the whole flow">Fit</button><button type="button" id="ztidy" title="Put every node back in automatic order">Tidy</button></div>
   </div>
+  </div>
 </div>
 
+<dialog class="ask" id="ask" aria-labelledby="askq"><b id="askq"></b><p id="askd"></p>
+  <div><button type="button" class="btn" id="askno">Cancel</button><button type="button" class="btn yes" id="askyes">Delete</button></div></dialog>
 <div class="lightbox" id="lb" hidden><img alt="Figure, full size"></div>
 
 <script>
@@ -303,7 +362,7 @@ var r1=function(n){return Math.round(n*10)/10};
 function h(tag,attrs,kids){var e=document.createElement(tag);for(var k in attrs||{}){var v=attrs[k];if(v==null||v===false)continue;
   if(k==="class")e.className=v;else if(k==="text")e.textContent=v;else if(k.slice(0,2)==="on")e.addEventListener(k.slice(2),v);else e.setAttribute(k,v===true?"":v);}
   (kids||[]).forEach(function(c){if(c)e.appendChild(c)});return e}
-var VERSION="0.13";
+var VERSION="0.14";
 [].forEach.call(document.querySelectorAll(".ver"),function(e){e.textContent="v"+VERSION});
 
 /* ---------- look of the chart (one place, used for the screen, the .svg and the .png) ---------- */
@@ -335,7 +394,7 @@ function normChart(x,id){x=x||{};var seen={},nodes=[];
     if(EDGECOLS[e.c]&&e.c!=="grey")o.c=e.c;var w=Math.round(+e.w*2)/2;if(w>=.5&&w<=10&&w!==1.5)o.w=w;
     if(typeof e.v==="number"&&isFinite(e.v)&&e.v&&Math.abs(e.v)<=4000)o.v=r1(e.v);edges.push(o)});
   edges.forEach(function(e){if(!e.n)e.n=++top});   /* n = the order the connectors were made in */
-  var c={id:id,name:String(x.name||"Untitled flow").slice(0,120),updated:+x.updated||0,nodes:nodes,edges:edges};if(x.dir==="down"||x.dir==="mind")c.dir=x.dir;if(x.ex)c.ex=true;return c}
+  var c={id:id,name:String(x.name||"Untitled flow").slice(0,120),updated:+x.updated||0,nodes:nodes,edges:edges};if(x.dir==="down"||x.dir==="mind")c.dir=x.dir;if(x.p)c.p=String(x.p);if(x.ex)c.ex=true;return c}
 function starter(){var n=function(t,c,s){var o={id:uid(),t:t};if(c)o.c=c;if(s)o.s=s;return o},e=function(a,b){return {id:uid(),a:a.id,b:b.id}};
   var a=n("Idea",null,"pill"),b=n("Draft","blue"),c=n("Review","amber","hex"),d=n("Publish","green","pill"),f=n("Revise","rose");
   return normChart({name:"Example flow",ex:true,nodes:[a,b,c,d,f],edges:[e(a,b),e(b,c),e(c,d),e(c,f),e(f,b)]},uid())}
@@ -736,7 +795,9 @@ function settle(c){var L2=layout(c),freed=false;
   /* brainstorm: a branch remembers the side it is on, so adding or removing others never makes it jump across */
   if(L2.mode==="mind")c.nodes.forEach(function(n){var pr=L2.prim[n.id];if(pr!==null&&L2.prim[pr]===null)n.side=L2.side[n.id];else delete n.side})}
 function restore(from,to,word){commitEdit();var a=from[cur]||[];if(!a.length){toast("Nothing to "+word);return}
-  (to[cur]||(to[cur]=[])).push(JSON.stringify(chart()));var c=normChart(JSON.parse(a.pop()),cur);c.updated=Date.now();delete c.ex;charts[cur]=c;last.tag="";persist(cur);render(true)}
+  (to[cur]||(to[cur]=[])).push(JSON.stringify(chart()));var c=normChart(JSON.parse(a.pop()),cur),pr=chart().p;c.updated=Date.now();delete c.ex;
+  if(pr)c.p=pr;else delete c.p;   /* undo never moves a flow to another project */
+  charts[cur]=c;last.tag="";$("title").value=c.name;persist(cur);render(true);renderFlows()}
 function undo(){restore(hist,redo,"undo")}
 function redoIt(){restore(redo,hist,"redo")}
 
@@ -766,7 +827,6 @@ function addJoin(ids){ids=ids.filter(find).sort(function(a,b){return L.pos[a].cy
 function addBelow(){var ids=selIds();if(!ids.length||sel.e)return false;commitEdit();if(ids.length===1)addChild(ids[0]);else addJoin(ids);return true}
 function toggle(key){var ids=selIds();if(!ids.length)return;var on=!find(ids[0])[key];change(function(c){c.nodes.forEach(function(n){if(sel.n[n.id]){if(on)n[key]=1;else delete n[key]}})})}
 function setSize(fn,tag){if(!selIds().length)return;change(function(c){c.nodes.forEach(function(n){if(sel.n[n.id])n.f=Math.min(72,Math.max(8,Math.round(fn(n.f||15))))})},tag)}
-function resize(dir){setSize(function(f){return f+2*dir})}
 function setEdge(key,fn,tag){var es={};selEdges().forEach(function(i){es[i]=1});if(!Object.keys(es).length)return;
   change(function(c){c.edges.forEach(function(e){if(es[e.id])e[key]=fn(e[key])})},tag)}
 function anyPinned(){return chart().nodes.some(function(n){return typeof n.x==="number"})}
@@ -814,7 +874,14 @@ function dropNode(id,T,dx,dy){var par=L.prim[id],base=L.pos[id],L0=L;
     change(function(c){if(par)c.edges=c.edges.filter(function(e){return !(e.a===par&&e.b===id)});
       if(!c.edges.some(function(e){return e.a===T&&e.b===id}))c.edges.push({id:uid(),a:T,b:id});var n=find(id);delete n.x;delete n.y});reveal(id);return}
   if(par===null){change(function(c){pinRoots(c,L0);var n=find(id);n.x=r1(base.x+dx);n.y=r1(base.cy+dy);
-    /* never leave it lying on top of another tree: nudge it the shortest way out until nothing overlaps */
+    /* never leave it lying on top of another tree: take the nearest place where the whole of it is free */
+    var Lf=layout(c),mine=[],rest=[],Gf=12;
+    Lf.ids.forEach(function(k){var q=Lf.pos[k];(Lf.treeOf[k]===id?mine:rest).push([q.x,q.cy-q.h/2,q.x+q.w,q.cy+q.h/2])});
+    var free=function(ox,oy){return !mine.some(function(a){return rest.some(function(o){return a[0]+ox<o[2]+Gf&&a[2]+ox>o[0]-Gf&&a[1]+oy<o[3]+Gf&&a[3]+oy>o[1]-Gf})})};
+    if(rest.length&&!free(0,0)){var best=null,S=8;
+      for(var ring=1;ring<=150&&!best;ring++)for(var u=-ring;u<=ring;u++)[[u,-ring],[u,ring],[-ring,u],[ring,u]].forEach(function(o){
+        var d2=o[0]*o[0]+o[1]*o[1];if((!best||d2<best[2])&&free(o[0]*S,o[1]*S))best=[o[0]*S,o[1]*S,d2]});
+      if(best){n.x=r1(n.x+best[0]);n.y=r1(n.y+best[1])}}
     for(var it=0;it<24;it++){var L2=layout(c),mv=null,G=12;
       L2.ids.forEach(function(k){if(mv||L2.treeOf[k]!==id)return;var a=L2.pos[k];
         L2.ids.forEach(function(m){if(mv||L2.treeOf[m]===id)return;var o=L2.pos[m];
@@ -859,7 +926,8 @@ function hitAt(e,attr){var el=document.elementFromPoint(e.clientX,e.clientY);el=
 function world(e){var r=stage.getBoundingClientRect();return {x:(e.clientX-r.left-view.x)/view.z,y:(e.clientY-r.top-view.y)/view.z}}
 /* Dragging on the page draws a box that selects what it touches (with Shift or Cmd/Ctrl it adds to the selection).
    Hold Space and drag to move the page; the scroll wheel, the trackpad, the middle mouse button and a finger move it too.
-   Drag a node to move or reorder it. Drag a node's dot, or Alt+drag a node, onto another node to draw a connector. */
+   Drag a node to move or reorder it; passing over other nodes changes nothing. Only with Cmd/Ctrl held does a drop on another node put it under that node.
+   Drag a node's dot, or Alt+drag a node, onto another node to draw a connector. */
 stage.addEventListener("pointerdown",function(e){if((e.button!==0&&e.button!==1)||e.target===$("editor"))return;
   var a=document.activeElement;if(a&&a!==document.body&&a!==$("editor"))a.blur();
   closeMenus();commitEdit(true);cancelAnimationFrame(viewAnim);
@@ -883,7 +951,7 @@ stage.addEventListener("pointermove",function(e){
     if(p&&t)t.setAttribute("d","M"+p.port[0]+" "+p.port[1]+"L"+r1(w.x)+" "+r1(w.y));markTarget(nodeAt(w,sk))}
   else if(drag.type==="move"){var w2=world(e);lift={id:drag.node,dx:r1(w2.x-drag.w0.x),dy:r1(w2.y-drag.w0.y)};
     if(!sel.n[drag.node]||selIds().length>1||sel.e){sel={n:{},e:null};sel.n[drag.node]=1}
-    stage.classList.add("panning");render();var over=nodeAt(w2,L.lifted);markTarget(over&&over!==L.prim[drag.node]?over:null)}
+    stage.classList.add("panning");render();var over=e.metaKey||e.ctrlKey?nodeAt(w2,L.lifted):null;markTarget(over&&over!==L.prim[drag.node]?over:null)}
   else if(drag.type==="size"){var sn=find(drag.grip);
     if(sn){if(!drag.snap){drag.snap=true;(hist[cur]||(hist[cur]=[])).push(JSON.stringify(chart()));redo[cur]=[];last.tag=""}
       sn.wd=Math.min(900,Math.max(40,Math.round(drag.w0n+(world(e).x-drag.w0.x))));render()}}
@@ -896,7 +964,7 @@ function endDrag(e){if(!drag)return;var d=drag;drag=null;stage.classList.remove(
   if(d.moved){
     if(d.type==="link"){var sk={};sk[d.node]=1;var to=nodeAt(world(e),sk);if(to){connect(d.node,to);endLink()}}
     else if(d.type==="move"){var skip=L.lifted,dx=lift?lift.dx:0,dy=lift?lift.dy:0;lift=null;L=layout(chart());
-      var T=nodeAt(world(e),skip);if(T===L.prim[d.node])T=null;dropNode(d.node,T,dx,dy)}
+      var T=e.metaKey||e.ctrlKey?nodeAt(world(e),skip):null;if(T===L.prim[d.node])T=null;dropNode(d.node,T,dx,dy)}
     else if(d.type==="box"){var b=boxOf(d,e);if(!d.add)sel={n:{},e:null};sel.e=null;
       chart().nodes.forEach(function(n){var p=L.pos[n.id];if(p.x<b.x1&&p.x+p.w>b.x0&&p.cy-p.h/2<b.y1&&p.cy+p.h/2>b.y0)sel.n[n.id]=1});render()}
     return}
@@ -916,7 +984,7 @@ window.addEventListener("blur",function(){spaceDown=false;stage.classList.remove
 stage.addEventListener("wheel",function(e){e.preventDefault();cancelAnimationFrame(viewAnim);var k=e.deltaMode===1?16:1,r=stage.getBoundingClientRect();
   if(e.ctrlKey||e.metaKey)zoomAt(e.clientX-r.left,e.clientY-r.top,view.z*Math.exp(-e.deltaY*k*.01));
   else{view.x-=e.deltaX*k;view.y-=e.deltaY*k;applyView()}},{passive:false});
-document.addEventListener("keydown",function(e){if($("app").hidden)return;
+document.addEventListener("keydown",function(e){if($("app").hidden||$("ask").open)return;
   if(!$("lb").hidden){if(e.key==="Escape"||e.key==="Enter"||e.key===" "){e.preventDefault();$("lb").hidden=true}return}
   var t=e.target,ed=$("editor"),k=e.key,cmd=e.metaKey||(e.ctrlKey&&!e.altKey);
   if(t!==ed&&t&&/^(INPUT|TEXTAREA|SELECT|BUTTON|SUMMARY|A)$/.test(t.tagName)){if(k==="Escape"||(k==="Enter"&&t.tagName==="INPUT"))t.blur();return}
@@ -940,7 +1008,7 @@ document.addEventListener("keydown",function(e){if($("app").hidden)return;
 });
 /* buttons never take the keyboard away from the canvas */
 $("app").addEventListener("mousedown",function(e){if(e.target.closest("button,summary"))e.preventDefault()});
-function closeMenus(except){["flows","lay","exp","acct"].forEach(function(id){if($(id)!==except)$(id).open=false})}
+function closeMenus(except){["lay","exp","acct"].forEach(function(id){if($(id)!==except)$(id).open=false})}
 document.addEventListener("mousedown",function(e){var m=e.target.closest&&e.target.closest("details.menu");closeMenus(m)});
 window.addEventListener("resize",function(){if(L)applyView()});
 
@@ -963,7 +1031,7 @@ $("ethick").onclick=function(){setEdge("w",function(w){return Math.min(10,(w||1.
 $("bwd").addEventListener("input",function(){var v=Math.round(+this.value);if(this.value===""||(v>=40&&v<=900))setStyle("wd",this.value===""?0:v,"size")});
 $("bwd").addEventListener("blur",function(){syncBar()});
 $("bchild").onclick=function(){addBelow()};
-$("bbold").onclick=function(){toggle("b")};$("bital").onclick=function(){toggle("i")};$("bsm").onclick=function(){resize(-1)};$("bbig").onclick=function(){resize(1)};
+$("bbold").onclick=function(){toggle("b")};$("bital").onclick=function(){toggle("i")};
 $("bsib").onclick=function(){var id=one();if(id){commitEdit();addSibling(id)}};
 $("bins").onclick=function(){if(sel.e)insertOnEdge(sel.e)};
 $("bdel").onclick=function(){del(false)};
@@ -974,31 +1042,94 @@ $("ztidy").onclick=function(){commitEdit();if(anyPinned())change(function(c){c.n
   if((chart().dir||"right")!==d){change(function(c){if(d==="right")delete c.dir;else c.dir=d});fit()}}});
 $("lay").addEventListener("toggle",function(){var d=chart().dir||"right";[].forEach.call(document.querySelectorAll("#lay button"),function(bt){bt.setAttribute("aria-current",bt.getAttribute("data-dir")===d?"true":"false")})});
 $("zin").onclick=function(){zoomBtn(1.25)};$("zout").onclick=function(){zoomBtn(.8)};$("zfit").onclick=fit;
-$("title").addEventListener("input",function(){var v=this.value;change(function(c){c.name=v||"Untitled flow"},"name")});
+$("title").addEventListener("input",function(){var v=this.value;change(function(c){c.name=v||"Untitled flow"},"name");renderFlows()});
 $("title").addEventListener("blur",function(){this.value=chart().name;renderFlows()});
 
 /* ---------- the list of flows ---------- */
 function newest(){return Object.keys(charts).sort(function(a,b){return charts[b].updated-charts[a].updated})[0]}
-function renderFlows(){var box=$("flowlist");box.textContent="";
-  box.appendChild(h("button",{type:"button",text:"+ New flow",onclick:function(){$("flows").open=false;newChart()}}));
-  box.appendChild(h("button",{type:"button",text:"Open a flow file...",onclick:function(){$("flows").open=false;$("ofile").click()}}));
-  box.appendChild(h("hr"));
-  Object.keys(charts).sort(function(a,b){return charts[b].updated-charts[a].updated}).forEach(function(id){var c=charts[id];
-    box.appendChild(h("button",{type:"button","aria-current":id===cur?"true":null,onclick:function(){$("flows").open=false;openChart(id)}},
-      [h("span",{text:c.name}),h("small",{text:c.nodes.length+(c.nodes.length===1?" node":" nodes")})]))});
-  box.appendChild(h("hr"));
-  box.appendChild(h("button",{type:"button",class:"danger",text:"Delete this flow",onclick:function(){$("flows").open=false;deleteChart()}}))}
-$("flows").addEventListener("toggle",function(){if(this.open)renderFlows()});
+/* a question before something is deleted */
+var askFn=null;
+function ask(q,detail,yes,fn){commitEdit();closeMenus();var d=$("ask");
+  if(!d.showModal){if(window.confirm(q+" "+detail))fn();return}
+  $("askq").textContent=q;$("askd").textContent=detail;$("askyes").textContent=yes;askFn=fn;d.showModal();$("askno").focus()}
+$("askno").onclick=function(){$("ask").close()};
+$("askyes").onclick=function(){var f=askFn;askFn=null;$("ask").close();if(f)f()};
+$("ask").addEventListener("close",function(){askFn=null});
+$("ask").addEventListener("mousedown",function(e){if(e.target===this)this.close()});   /* a click beside the box means no */
+
+/* projects: the folders of the list. Their names live in one row of their own (key "cfg:projects"); a flow only remembers the id of its project in "p". */
+var PK="cfg:projects",projects={list:[],updated:0},closed={},sideOn=true,fdrag=null;
+function normProjects(x){var seen={},list=[];((x&&x.list)||[]).forEach(function(p){if(!p||!p.id||seen[p.id]||list.length>=200)return;seen[p.id]=1;
+  list.push({id:String(p.id),name:String(p.name||"Untitled project").slice(0,80)})});return {list:list,updated:+(x&&x.updated)||0}}
+function projName(pid){var n="Unsorted";projects.list.forEach(function(p){if(p.id===pid)n=p.name});return n}
+function projOf(c){var p=c.p;return p&&projects.list.some(function(q){return q.id===p})?p:""}
+function saveProjects(){projects.updated=Date.now();persist(PK)}
+function byName(a,b){return charts[a].name.localeCompare(charts[b].name,undefined,{numeric:true,sensitivity:"base"})||(a<b?-1:1)}
+function setSide(on){sideOn=on;$("side").hidden=!on;$("bflows").setAttribute("aria-pressed",on?"true":"false");try{localStorage.setItem("fb:side",on?"on":"off")}catch(e){}if(L)applyView()}
+try{var sv=localStorage.getItem("fb:side");sideOn=sv?sv!=="off":window.innerWidth>=900}catch(e){}
+$("side").hidden=!sideOn;$("bflows").setAttribute("aria-pressed",sideOn?"true":"false");
+$("bflows").onclick=function(){setSide(!sideOn)};$("shide").onclick=function(){setSide(false)};
+function renderFlows(){var box=$("tree");if(box.querySelector(".pname"))return;   /* a project is being named: leave the list alone */
+  var by={"":[]},top=box.scrollTop;projects.list.forEach(function(p){by[p.id]=[]});
+  Object.keys(charts).forEach(function(id){by[projOf(charts[id])].push(id)});box.textContent="";
+  projects.list.concat([{id:"",name:"Unsorted"}]).forEach(function(p){var ids=by[p.id].sort(byName),real=!!p.id;
+    var g=h("div",{class:"proj"+(closed[p.id||"-"]?" shut":"")+(real?"":" loose"),"data-proj":p.id});
+    var tog=h("button",{type:"button",class:"ptog","aria-expanded":closed[p.id||"-"]?"false":"true",title:real?p.name:"Flows that are in no project",
+      onclick:function(){var s=g.classList.toggle("shut");tog.setAttribute("aria-expanded",s?"false":"true");if(s)closed[p.id||"-"]=1;else delete closed[p.id||"-"];ls("fb:closed",closed)}},
+      [h("i",{text:"\u25B8"}),h("span",{text:p.name}),h("small",{text:String(ids.length)})]);
+    var row=h("div",{class:"prow"},[tog,
+      h("button",{type:"button",class:"pact",title:"New flow in "+(real?"this project":"Unsorted"),"aria-label":"New flow in "+p.name,text:"+",onclick:function(){newChart(p.id)}}),
+      real&&h("button",{type:"button",class:"pact",title:"Rename this project","aria-label":"Rename "+p.name,text:"\u270E",onclick:function(){renameProject(p.id)}}),
+      real&&h("button",{type:"button",class:"pact rm",title:"Remove this project (its flows are kept)","aria-label":"Remove "+p.name,text:"\u00D7",onclick:function(){removeProject(p.id)}})]);
+    var list=h("div",{class:"plist"});
+    ids.forEach(function(id){list.appendChild(h("button",{type:"button",class:"frow","data-id":id,"aria-current":id===cur?"true":null,title:charts[id].name,text:charts[id].name,
+      onclick:function(e){if(e.detail===0)openChart(id)}}))});   /* the mouse opens a flow on release (below); this is for the keyboard */
+    if(!ids.length)list.appendChild(h("p",{class:"pnone",text:real?"Empty. Drag a flow here.":"Nothing here."}));
+    g.appendChild(row);g.appendChild(list);box.appendChild(g)});
+  if(!projects.list.length)box.appendChild(h("p",{class:"sidetip",text:"Make a project with + Project, then drag flows into it."}));
+  box.scrollTop=top}
+function addProject(){var p={id:uid(),name:"New project"};projects.list.push(p);saveProjects();renderFlows();renameProject(p.id)}
+function renameProject(pid){var g=$("tree").querySelector('.proj[data-proj="'+pid+'"]'),p=projects.list.filter(function(q){return q.id===pid})[0];if(!g||!p)return;
+  var tog=g.querySelector(".ptog"),inp=h("input",{type:"text",class:"pname",maxlength:"80","aria-label":"Name of the project",spellcheck:"false"}),done=false,keep=true;inp.value=p.name;
+  function end(){if(done)return;done=true;var v=inp.value.trim();inp.remove();if(keep&&v&&v!==p.name){p.name=v;saveProjects()}renderFlows()}
+  inp.addEventListener("keydown",function(e){if(e.key==="Escape")keep=false});inp.addEventListener("blur",end);
+  tog.hidden=true;tog.parentNode.insertBefore(inp,tog);inp.focus();inp.select()}
+function removeProject(pid){var ids=Object.keys(charts).filter(function(id){return charts[id].p===pid}),n=ids.length;
+  ask('Remove the project "'+projName(pid)+'"?',n?"Its "+(n===1?"flow is":n+" flows are")+" kept and "+(n===1?"moves":"move")+" to Unsorted.":"It has no flows in it.","Remove",function(){
+    ids.forEach(function(id){delete charts[id].p;charts[id].updated=Date.now();persist(id)});
+    projects.list=projects.list.filter(function(q){return q.id!==pid});delete closed[pid];ls("fb:closed",closed);saveProjects();renderFlows()})}
+function moveFlow(id,pid){var c=charts[id];if(!c||projOf(c)===pid)return;if(pid)c.p=pid;else delete c.p;delete c.ex;c.updated=Date.now();persist(id);
+  if(closed[pid||"-"]){delete closed[pid||"-"];ls("fb:closed",closed)}renderFlows();toast("Moved to "+(pid?"\u201c"+projName(pid)+"\u201d":"Unsorted"))}
+$("snew").onclick=function(){newChart("")};$("sproj").onclick=addProject;$("sopen").onclick=function(){$("ofile").click()};
+/* a flow in the list: a click opens it, dragging it onto a project (or onto Unsorted) moves it there */
+function dropAt(x,y){var el=document.elementFromPoint(x,y);return el&&el.closest?el.closest("#tree .proj"):null}
+function markDrop(g){[].forEach.call($("tree").querySelectorAll(".proj.drop"),function(q){if(q!==g)q.classList.remove("drop")});if(g)g.classList.add("drop")}
+function endFlowDrag(){var d=fdrag;fdrag=null;if(!d)return null;if(d.ghost)d.ghost.remove();document.body.classList.remove("fdrag");markDrop(null);
+  var r=$("tree").querySelector(".frow.dragging");if(r)r.classList.remove("dragging");return d}
+$("tree").addEventListener("pointerdown",function(e){var r=e.target.closest(".frow");if(!r||e.button!==0)return;fdrag={id:r.getAttribute("data-id"),x:e.clientX,y:e.clientY,on:false,el:r}});
+window.addEventListener("pointermove",function(e){if(!fdrag)return;
+  if(!fdrag.on){if(Math.abs(e.clientX-fdrag.x)+Math.abs(e.clientY-fdrag.y)<6||!charts[fdrag.id])return;
+    fdrag.on=true;fdrag.el.classList.add("dragging");fdrag.ghost=h("div",{class:"ghost",text:charts[fdrag.id].name});document.body.appendChild(fdrag.ghost);document.body.classList.add("fdrag")}
+  fdrag.ghost.style.left=(e.clientX+12)+"px";fdrag.ghost.style.top=(e.clientY+10)+"px";
+  var g=dropAt(e.clientX,e.clientY);markDrop(g&&charts[fdrag.id]&&g.getAttribute("data-proj")!==projOf(charts[fdrag.id])?g:null)});
+window.addEventListener("pointerup",function(e){var d=endFlowDrag();if(!d||!charts[d.id])return;
+  if(!d.on){var r=e.target.closest&&e.target.closest(".frow");if(r&&r.getAttribute("data-id")===d.id&&d.id!==cur)openChart(d.id);return}
+  var g=dropAt(e.clientX,e.clientY);if(g)moveFlow(d.id,g.getAttribute("data-proj"))});
+window.addEventListener("pointercancel",endFlowDrag);
 function openChart(id,keepView){commitEdit();if(cur!==id){shown=null;cancelAnimationFrame(anim);anim=0}cur=id;sel={n:{},e:null};lsRaw("fb:cur",id);$("title").value=chart().name;L=layout(chart());
-  var v=!keepView&&ls("fb:view:"+id);if(v&&v.z>0&&isFinite(v.x)&&isFinite(v.y)){view={x:+v.x,y:+v.y,z:+v.z};render()}else if(keepView)render();else{render();fit()}}
-function newChart(){var id=uid();charts[id]=normChart({name:"Untitled flow",updated:Date.now(),nodes:[{id:uid(),t:""}]},id);openChart(id);persist(id);
+  var v=!keepView&&ls("fb:view:"+id);if(v&&v.z>0&&isFinite(v.x)&&isFinite(v.y)){view={x:+v.x,y:+v.y,z:+v.z};render()}else if(keepView)render();else{render();fit()}renderFlows()}
+function newChart(pid){var id=uid();charts[id]=normChart({name:"Untitled flow",updated:Date.now(),p:pid&&projects.list.some(function(q){return q.id===pid})?pid:"",nodes:[{id:uid(),t:""}]},id);
+  if(pid&&closed[pid]){delete closed[pid];ls("fb:closed",closed)}openChart(id);persist(id);
   var t=$("title");t.focus();t.select()}
-function deleteChart(){var id=cur,c=chart();if(!window.confirm('Delete "'+c.name+'"? This cannot be undone.'))return;
+function deleteChart(){var id=cur,c=chart();if(!c)return;
   delete charts[id];delete unsynced[id];delete hist[id];delete redo[id];saveLocal();
   if(remote)figIds(c).forEach(function(fid){remote.sb.from("flow_docs").delete().eq("key","img:"+fid).then(function(){},function(){})});
   if(remote){pending++;status();remote.sb.from("flow_docs").delete().eq("key",id).then(function(r){if(r.error)throw r.error;failed=false}).catch(function(e){failed=true;console.error("Delete failed",e)})
     .then(function(){pending=Math.max(0,pending-1);status()})}
   var next=newest();if(next)openChart(next);else{var s=starter();charts[s.id]=s;openChart(s.id)}}
+
+$("bdelflow").onclick=function(){var c=chart();if(!c)return;var n=c.nodes.length;
+  ask('Are you sure you want to delete "'+c.name+'"?',"The flow with its "+(n===1?"one node":n+" nodes")+", notes and figures is removed for good. This cannot be undone.","Delete",function(){if(chart()===c)deleteChart()})};
 
 /* ---------- export ---------- */
 function download(blob,name){var a=h("a",{href:URL.createObjectURL(blob),download:name});document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},2000)}
@@ -1037,7 +1168,7 @@ $("xtxt").onclick=function(){$("exp").open=false;var s="",seen={};
 var remote=null,pending=0,busy={},again={},timers={},failed=false,PFX="",unsynced={},dirty={};
 function lsRaw(k,v){try{if(v===undefined)return localStorage.getItem(PFX+k);localStorage.setItem(PFX+k,v)}catch(e){return null}}
 function ls(k,v){try{if(v===undefined){var r=localStorage.getItem(PFX+k);return r?JSON.parse(r):null}localStorage.setItem(PFX+k,JSON.stringify(v))}catch(e){return null}}
-function saveLocal(){var keep={};Object.keys(charts).forEach(function(id){if(!charts[id].ex)keep[id]=charts[id]});ls("fb:charts",keep);ls("fb:unsynced",unsynced)}
+function saveLocal(){var keep={};Object.keys(charts).forEach(function(id){if(!charts[id].ex)keep[id]=charts[id]});ls("fb:charts",keep);ls("fb:unsynced",unsynced);ls("fb:projects",projects)}
 function status(){var el=$("status");
   if(!remote){el.dataset.s=pending?"saving":"ok";el.textContent=pending?"Saving":"Saved in this browser";return}
   if(failed){el.dataset.s="local";el.textContent="Not synced, kept on this device";return}
@@ -1045,10 +1176,11 @@ function status(){var el=$("status");
 function persist(id){dirty[id]=true;if(remote)unsynced[id]=1;saveLocal();
   if(!timers[id])pending++;clearTimeout(timers[id]);timers[id]=setTimeout(function(){timers[id]=0;push(id)},700);status()}
 function push(id){
-  if(!remote||!charts[id]){pending=Math.max(0,pending-1);status();return}
+  var doc=id===PK?projects:charts[id];
+  if(!remote||!doc){pending=Math.max(0,pending-1);status();return}
   if(busy[id]){again[id]=true;pending=Math.max(0,pending-1);return}
   busy[id]=true;
-  remote.sb.from("flow_docs").upsert({user_id:remote.uid,key:id,data:charts[id],updated_at:new Date().toISOString()},{onConflict:"user_id,key"})
+  remote.sb.from("flow_docs").upsert({user_id:remote.uid,key:id,data:doc,updated_at:new Date().toISOString()},{onConflict:"user_id,key"})
     .then(function(r){if(r.error)throw r.error;failed=false;if(!again[id]&&!timers[id]){delete unsynced[id];ls("fb:unsynced",unsynced)}})
     .catch(function(e){failed=true;tableHint(e);console.error("Save failed",e)})
     .then(function(){busy[id]=false;pending=Math.max(0,pending-1);if(again[id]){again[id]=false;pending++;push(id)}status()})}
@@ -1057,17 +1189,21 @@ document.addEventListener("visibilitychange",function(){if(document.visibilitySt
 function tableHint(e){var m=(e&&(e.message||"")+" "+(e.code||""))||"";
   if(/flow_docs|PGRST205|42P01/i.test(m)){var b=$("banner");b.textContent="The database table for Flowboxer is missing. Run setup.sql once in the Supabase SQL Editor (see README.md), then reload. Until then your flows stay on this device only.";b.hidden=false}}
 function loadAll(){pending++;status();
-  remote.sb.from("flow_docs").select("key,data").not("key","like","img:%").then(function(r){if(r.error)throw r.error;failed=false;var seen={};
-    r.data.forEach(function(x){seen[x.key]=1;var rc=normChart(x.data,x.key),loc=charts[x.key];
+  remote.sb.from("flow_docs").select("key,data").not("key","like","img:%").then(function(r){if(r.error)throw r.error;failed=false;var seen={},nflows=0;
+    r.data.forEach(function(x){seen[x.key]=1;
+      if(x.key===PK){var rp=normProjects(x.data);if(dirty[PK])return;if(unsynced[PK]&&projects.updated>=rp.updated){persist(PK);return}projects=rp;delete unsynced[PK];return}
+      if(x.key.indexOf("cfg:")===0)return;
+      nflows++;var rc=normChart(x.data,x.key),loc=charts[x.key];
       if(dirty[x.key])return;                                               /* changed here while loading: keep it */
       if(loc&&unsynced[x.key]&&loc.updated>=rc.updated){persist(x.key);return} /* an earlier save never arrived: send it now */
       charts[x.key]=rc;delete unsynced[x.key]});
     Object.keys(charts).forEach(function(id){if(seen[id]||dirty[id])return;
-      if(charts[id].ex){if(r.data.length)delete charts[id];return}          /* the example goes once you have flows of your own */
+      if(charts[id].ex){if(nflows)delete charts[id];return}          /* the example goes once you have flows of your own */
       if(unsynced[id])persist(id);else delete charts[id]});                 /* not in the database any more: deleted on another computer */
+    if(!seen[PK]&&projects.list.length&&!dirty[PK])persist(PK);                /* projects made before the first sync */
     if(!Object.keys(charts).length){var s=starter();charts[s.id]=s}
     saveLocal();
-    if(!charts[cur])openChart(newest());else if(!editing&&!dirty[cur])openChart(cur,true)})
+    if(!charts[cur])openChart(newest());else if(!editing&&!dirty[cur])openChart(cur,true);else renderFlows()})
   .catch(function(e){failed=true;tableHint(e);console.error("Load failed",e)})
   .then(function(){pending=Math.max(0,pending-1);status()})}
 
@@ -1082,6 +1218,7 @@ function start(user){
   if(user){remote={sb:sb,uid:user.id};PFX=user.id+":";$("whoami").textContent=(user.email||"Signed in").replace("@timeboxer.local","")}
   else{remote=null;PFX="local:";$("whoami").textContent="No account: your flows are kept in this browser on this computer.";$("bout").hidden=true;$("acct").querySelector("summary").textContent="Backup"}
   charts={};var loc=ls("fb:charts")||{};Object.keys(loc).forEach(function(id){charts[id]=normChart(loc[id],id)});unsynced=ls("fb:unsynced")||{};
+  projects=normProjects(ls("fb:projects"));closed=ls("fb:closed")||{};
   if(!Object.keys(charts).length){var s=starter();charts[s.id]=s}
   var want=lsRaw("fb:cur");openChart(charts[want]?want:newest());status();if(remote)loadAll();
   imgq=ls("fb:imgq")||{};if(remote)Object.keys(imgq).forEach(function(fid){imgGet(fid).then(function(src){if(src)imgUp(fid);else{delete imgq[fid];ls("fb:imgq",imgq)}})});   /* pictures whose upload did not finish last time */
@@ -1099,7 +1236,7 @@ $("aform").addEventListener("submit",function(ev){ev.preventDefault();if(!sb)ret
 $("bout").onclick=function(){commitEdit();flush();setTimeout(function(){sb.auth.signOut()},400)};
 $("bexport").onclick=function(){commitEdit();flush();$("acct").open=false;var docs={};Object.keys(charts).forEach(function(id){if(!charts[id].ex)docs[id]=charts[id]});
   var ids=[];Object.keys(docs).forEach(function(k){ids=ids.concat(figIds(docs[k]))});
-  withImages(ids).then(function(im){download(new Blob([JSON.stringify({app:"flowboxer",appVersion:VERSION,version:2,exported:new Date().toISOString(),docs:docs,images:im})],{type:"application/json"}),"flowboxer-backup-"+new Date().toISOString().slice(0,10)+".json")})};
+  withImages(ids).then(function(im){download(new Blob([JSON.stringify({app:"flowboxer",appVersion:VERSION,version:2,exported:new Date().toISOString(),docs:docs,projects:projects.list,images:im})],{type:"application/json"}),"flowboxer-backup-"+new Date().toISOString().slice(0,10)+".json")})};
 $("bimport").onclick=function(){$("bfile").click()};
 $("bfile").onchange=function(){var f=this.files[0];this.value="";if(!f)return;f.text().then(function(txt){
   var j;try{j=JSON.parse(txt)}catch(e){j=null}
@@ -1107,8 +1244,10 @@ $("bfile").onchange=function(){var f=this.files[0];this.value="";if(!f)return;f.
   var keys=Object.keys(j.docs);
   if(!window.confirm("Restore "+keys.length+" flows from this backup? Flows with the same id are replaced; your other flows are kept."))return;
   var pics=takeImages(j.images);
+  normProjects({list:j.projects}).list.forEach(function(p){if(!projects.list.some(function(q){return q.id===p.id})){projects.list.push(p);projects.updated=Date.now()}});   /* projects of the backup that are not here yet */
   if(!remote){keys.forEach(function(k){charts[k]=normChart(j.docs[k],k)});saveLocal();pics.then(function(){location.reload()});return}
   var rows=keys.map(function(k){return {user_id:remote.uid,key:k,data:normChart(j.docs[k],k),updated_at:new Date().toISOString()}});
+  if(projects.list.length)rows.push({user_id:remote.uid,key:PK,data:projects,updated_at:new Date().toISOString()});
   remote.sb.from("flow_docs").upsert(rows,{onConflict:"user_id,key"}).then(function(r){
     if(r.error){window.alert("Restore failed: "+r.error.message);return}
     try{Object.keys(localStorage).forEach(function(k){if(k.indexOf(PFX+"fb:")===0&&k!==PFX+"fb:imgq")localStorage.removeItem(k)})}catch(e){}

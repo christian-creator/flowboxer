@@ -40,11 +40,11 @@ Follow the Timeboxer README (create a Supabase project, switch off **Confirm ema
 | Add a sibling (alternative step) | `Enter` |
 | Add a separate node | Double-click the page: the node appears right there. Or `Enter` with nothing selected. |
 | Move a node | Press and hold it and drag. Everything under it comes along. Between its siblings it is reordered; a node without a parent stays where you drop it. |
-| Put a node under another | Drag it onto that node and drop. Its children come along. |
+| Put a node under another | Hold `Cmd` (`Ctrl` on Windows) while you drop it on that node. Its children come along. Without the key, a drag only moves or reorders and never changes the parent, whatever it passes over. |
 | Connect two nodes that already exist | Point at a node: a small dot appears on its right edge. Drag the dot onto the other node. Or click the dot, then click the other node. `Alt`+drag from one node to the other does the same. Branches can join again and can loop back. |
 | Insert a node into a connector | Click the connector, then `Enter` |
 | Select several | Drag a box on the page. `Shift`+drag adds to what is already selected, and `Shift`+click adds one node. Connectors between selected nodes light up. |
-| Colour, shape, bold, italic, text size, alignment | Select one or several nodes and use the bar at the top. The text size is a number you can type (8 to 72). Text can sit left, centred or right. `Ctrl`/`Cmd`+`B` and `Ctrl`/`Cmd`+`I` also work. |
+| Colour, shape, bold, italic, text size, alignment | Select one or several nodes and use the bar at the top. The text size is a number you type (8 to 72). Text can sit left, centred or right. `Ctrl`/`Cmd`+`B` and `Ctrl`/`Cmd`+`I` also work. |
 | Width of a box | Select the node and drag the small grip in its bottom right corner, or type a number in the **W** field (40 to 900). Text that does not fit goes onto the next line and the box grows taller. Empty the field to make the box as wide as its text again. |
 | Colour and thickness of a connector | Click the connector and use the **Lines** controls: seven colours and a thickness you can type (0.5 to 10). Select several nodes to change all connectors between them at once. |
 | Send a connector another way | Connectors go around nodes by themselves. To choose a different way, click the connector and drag the round handle in its middle up or down: it snaps to the nearest free path, and a loop can be pulled under the nodes instead of over them. **Auto path** undoes it. |
@@ -58,9 +58,11 @@ Follow the Timeboxer README (create a Supabase project, switch off **Confirm ema
 | Undo, redo | `Ctrl`/`Cmd`+`Z`, `Ctrl`/`Cmd`+`Shift`+`Z` |
 | Move the page, zoom | Hold `Space` and drag, or scroll. The middle mouse button also drags the page. `Ctrl`/`Cmd`+scroll or the buttons bottom right zoom. **Fit** shows everything. |
 | Undo your own placing | **Tidy** (bottom right) puts every node back in automatic order. |
-| More flows | **Flows** menu: new, switch, delete. Click the name at the top to rename. |
+| More flows | The list on the left shows every flow. **+ Flow** makes one, a click opens one. Click the name at the top to rename. Hide or show the list with the **Flows** button, or with the arrow in its corner. |
+| Projects | **+ Project** makes a folder for flows. Drag a flow from the list onto a project to put it there, or onto **Unsorted** to take it out again. A click on a project folds it. Point at a project for its buttons: new flow in it, rename, remove. Removing a project keeps its flows; they go back to Unsorted. |
+| Delete a flow | **Delete flow**, next to Export. It asks first. |
 | Get it out | **Export**: picture (.png), vector picture (.svg), a text outline with notes and to-dos on the clipboard, or a **flow file (.json)** that holds the flow with its notes, to-dos and figures. |
-| Open a flow file | **Flows > Open a flow file...** If that flow is already there, it is opened as a copy. |
+| Open a flow file | **Open a flow file...** at the bottom of the list. If that flow is already there, it is opened as a copy. |
 
 ## Good to know
 
@@ -68,6 +70,7 @@ Follow the Timeboxer README (create a Supabase project, switch off **Confirm ema
 - **Children sit next to their own parent.** A short box keeps its children close; boxes of the same generation do not line up in one column.
 - **Placing is automatic except for nodes without a parent.** Those stay where you drop them. A tree dropped on top of another is nudged clear of it. **Tidy** puts everything back in automatic order.
 - **Backups.** **Account > Download backup (.json)** saves all flows, with their figures, as one file. **Account > Restore from backup** loads it again.
+- **Where projects are kept.** The names of your projects are one more row in the same `flow_docs` table (key `cfg:projects`), so they follow you to every computer with no extra setup. Each flow remembers which project it is in. Which projects are folded, and whether the list is hidden, is remembered per browser.
 - **Where figures are kept.** A pasted picture is made at most 1500 points wide and stored apart from the flow, so flows stay quick to save. With an account each picture is its own row in the same `flow_docs` table (no extra setup), and it is fetched when you open that node's notes. Without an account it is kept in that browser's own database.
 - **Two PCs at once.** The last save wins per flow. Reload the page when you switch PC.
 - **Status indicator.** "Saved" means the data reached the database. "Not synced, kept on this device" means it did not; check your connection, whether `setup.sql` was run, and whether the Supabase project is paused.
