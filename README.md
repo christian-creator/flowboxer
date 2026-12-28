@@ -44,7 +44,8 @@ Follow the Timeboxer README (create a Supabase project, switch off **Confirm ema
 | Connect two nodes that already exist | Point at a node: a small dot appears on its right edge. Drag the dot onto the other node. Or click the dot, then click the other node. `Alt`+drag from one node to the other does the same. Branches can join again and can loop back. |
 | Insert a node into a connector | Click the connector, then `Enter` |
 | Select several | Drag a box on the page. `Shift`+drag adds to what is already selected, and `Shift`+click adds one node. Connectors between selected nodes light up. |
-| Colour, shape, bold, italic, text size | Select one or several nodes and use the bar at the top. The text size is a number you can type (8 to 72). `Ctrl`/`Cmd`+`B` and `Ctrl`/`Cmd`+`I` also work. |
+| Colour, shape, bold, italic, text size, alignment | Select one or several nodes and use the bar at the top. The text size is a number you can type (8 to 72). Text can sit left, centred or right. `Ctrl`/`Cmd`+`B` and `Ctrl`/`Cmd`+`I` also work. |
+| Width of a box | Select the node and drag the small grip in its bottom right corner, or type a number in the **W** field (40 to 900). Text that does not fit goes onto the next line and the box grows taller. Empty the field to make the box as wide as its text again. |
 | Colour and thickness of a connector | Click the connector and use the **Lines** controls: seven colours and a thickness you can type (0.5 to 10). Select several nodes to change all connectors between them at once. |
 | Send a connector another way | Connectors go around nodes by themselves. To choose a different way, click the connector and drag the round handle in its middle up or down: it snaps to the nearest free path, and a loop can be pulled under the nodes instead of over them. **Auto path** undoes it. |
 | Layout | **Layout** menu: **Sideways** (left to right), **Downwards** (top to bottom) or **Brainstorm** (a top node in the middle, branches out to both sides). Each flow remembers its own. In a brainstorm, drag a branch across the middle to move it to the other side. |
@@ -63,7 +64,8 @@ Follow the Timeboxer README (create a Supabase project, switch off **Confirm ema
 
 ## Good to know
 
-- **Lines break only where you press `Shift`+`Enter`.** Long text makes a wide node.
+- **Line breaks.** A box without a width of its own is as wide as its text and breaks lines only where you press `Shift`+`Enter`. Give it a width and the text wraps by itself.
+- **Children sit next to their own parent.** A short box keeps its children close; boxes of the same generation do not line up in one column.
 - **Placing is automatic except for nodes without a parent.** Those stay where you drop them. A tree dropped on top of another is nudged clear of it. **Tidy** puts everything back in automatic order.
 - **Backups.** **Account > Download backup (.json)** saves all flows, with their figures, as one file. **Account > Restore from backup** loads it again.
 - **Where figures are kept.** A pasted picture is made at most 1500 points wide and stored apart from the flow, so flows stay quick to save. With an account each picture is its own row in the same `flow_docs` table (no extra setup), and it is fetched when you open that node's notes. Without an account it is kept in that browser's own database.

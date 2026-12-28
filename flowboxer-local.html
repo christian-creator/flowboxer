@@ -94,6 +94,8 @@ kbd{font:500 11px var(--mono);border:1px solid var(--line);border-radius:4px;pad
 .via{fill:#fff;stroke:var(--accent);stroke-width:2;cursor:ns-resize}
 .via:hover{fill:var(--accent-soft)}
 .via.vx{cursor:ew-resize}
+.grip{cursor:ew-resize}
+.grip path{stroke:var(--accent);stroke-width:1.6;stroke-linecap:round;fill:none}
 .stage.linking,.stage.linking .node{cursor:crosshair}
 .linkhint{position:absolute;left:12px;right:12px;margin:0 auto;width:fit-content;bottom:64px;z-index:6;background:var(--ink);color:#fff;border-radius:10px;padding:9px 14px;font-size:14px;box-shadow:0 10px 28px rgba(0,0,0,.2);pointer-events:none}
 .linkhint kbd{background:transparent;color:#fff;border-color:rgba(255,255,255,.4)}
@@ -112,6 +114,8 @@ kbd{font:500 11px var(--mono);border:1px solid var(--line);border-radius:4px;pad
 .shp{width:30px;height:24px;border-radius:6px;display:grid;place-content:center}
 .shp svg{width:22px;height:14px;display:block}
 .shp path{fill:var(--hover);stroke:var(--muted);stroke-width:1.4;stroke-linejoin:round}
+.al path{fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round}
+#bwd{width:62px}
 .tb{padding:5px 9px;border-radius:7px;font-weight:500;font-size:14px;white-space:nowrap}
 .tb:hover:not(:disabled),.shp:hover{background:var(--hover)}
 .tb.danger{color:var(--danger)}
@@ -235,6 +239,13 @@ kbd{font:500 11px var(--mono);border:1px solid var(--line);border-radius:4px;pad
         <input type="number" class="num" id="fsize" min="8" max="72" step="1" inputmode="numeric" title="Text size (8 to 72)" aria-label="Text size">
         <button type="button" class="tb" id="bbig" title="Larger text" aria-label="Larger text">A+</button>
         <i class="sep"></i>
+        <button type="button" class="shp al" data-al="l" title="Text to the left" aria-label="Align text left"><svg viewBox="0 0 22 14"><path d="M3 2h16M3 7h10M3 12h13"/></svg></button>
+        <button type="button" class="shp al" data-al="c" title="Text in the middle" aria-label="Centre text"><svg viewBox="0 0 22 14"><path d="M3 2h16M6 7h10M4.5 12h13"/></svg></button>
+        <button type="button" class="shp al" data-al="r" title="Text to the right" aria-label="Align text right"><svg viewBox="0 0 22 14"><path d="M3 2h16M9 7h10M6 12h13"/></svg></button>
+        <i class="sep"></i>
+        <span class="label" title="Width of the box">W</span>
+        <input type="number" class="num" id="bwd" min="40" max="900" step="10" inputmode="numeric" placeholder="auto" title="Width of the box (40 to 900). Text that does not fit goes onto the next line. Empty = as wide as the text." aria-label="Box width, empty for automatic">
+        <i class="sep"></i>
         <button type="button" class="tb" id="bchild" title="Add a child (Tab). With several nodes selected, the child is joined to all of them.">+ Child</button>
       </div>
       <div id="gone">
@@ -292,7 +303,7 @@ var r1=function(n){return Math.round(n*10)/10};
 function h(tag,attrs,kids){var e=document.createElement(tag);for(var k in attrs||{}){var v=attrs[k];if(v==null||v===false)continue;
   if(k==="class")e.className=v;else if(k==="text")e.textContent=v;else if(k.slice(0,2)==="on")e.addEventListener(k.slice(2),v);else e.setAttribute(k,v===true?"":v);}
   (kids||[]).forEach(function(c){if(c)e.appendChild(c)});return e}
-var VERSION="0.11";
+var VERSION="0.13";
 [].forEach.call(document.querySelectorAll(".ver"),function(e){e.textContent="v"+VERSION});
 
 /* ---------- look of the chart (one place, used for the screen, the .svg and the .png) ---------- */
@@ -305,7 +316,7 @@ function fontOf(n,z){return (n.i?"italic ":"")+(n.b?"700 ":"500 ")+((n.f||15)*(z
 var PADX=16,PADY=10,MINW=56,HGAP=56,VGAP=14,ROOTGAP=34;
 
 /* ---------- a flow: {id,name,updated,nodes:[{id,t,c,s,b,i,f,note}],edges:[{id,a,b,n,c,w,v}]} (a connector may have its own colour c, thickness w, and v: how far its path was dragged aside).
-   t text, c colour, s shape, b bold, i italic, f text size, note the comments kept with the node, todo its small to-do list [{t,d}], figs its pictures [{id,w,h}] (the pictures themselves are stored apart),
+   t text, c colour, s shape, b bold, i italic, f text size, wd a width of its own (text then wraps), al text alignment (l, r; centred otherwise), note the comments kept with the node, todo its small to-do list [{t,d}], figs its pictures [{id,w,h}] (the pictures themselves are stored apart),
    x and y where a node without a parent was dropped (left edge and middle). Everything under it is placed from there.
    Positions are never stored: the layout below places everything. The order of a node's outgoing edges is the order of its children. ---------- */
 function normChart(x,id){x=x||{};var seen={},nodes=[];
@@ -314,6 +325,7 @@ function normChart(x,id){x=x||{};var seen={},nodes=[];
     if(n.b)o.b=1;if(n.i)o.i=1;var f=Math.round(+n.f);if(f>=8&&f<=72&&f!==15)o.f=f;if(n.note)o.note=String(n.note).slice(0,20000);
     if(typeof n.x==="number"&&typeof n.y==="number"&&isFinite(n.x)&&isFinite(n.y)){o.x=n.x;o.y=n.y}
     if(n.side==="l"||n.side==="r")o.side=n.side;
+    var wd=Math.round(+n.wd);if(wd>=40&&wd<=900)o.wd=wd;if(n.al==="l"||n.al==="r")o.al=n.al;
     if(Array.isArray(n.todo)){var td=n.todo.filter(Boolean).slice(0,100).map(function(q){var it={t:String(q.t||"").slice(0,300)};if(q.d)it.d=1;return it});if(td.length)o.todo=td}
     if(Array.isArray(n.figs)){var fg=n.figs.filter(function(q){return q&&q.id}).slice(0,40).map(function(q){return {id:String(q.id),w:+q.w||0,h:+q.h||0}});if(fg.length)o.figs=fg}
     nodes.push(o)});
@@ -330,9 +342,23 @@ function starter(){var n=function(t,c,s){var o={id:uid(),t:t};if(c)o.c=c;if(s)o.
 
 /* ---------- layout: columns by depth, children stacked next to their parent, a node with several parents centred between them, loops drawn over the top ---------- */
 var mctx=document.createElement("canvas").getContext("2d");
-function size(n){mctx.font=fontOf(n);var lines=String(n.t).split("\n"),w=0,f=n.f||15,lh=Math.round(f*4/3);
-  (n.t?lines:["Node"]).forEach(function(l){w=Math.max(w,mctx.measureText(l).width)});
-  return {lines:lines,f:f,lh:lh,w:Math.max(MINW,Math.ceil(w)+2*PADX+(n.s==="hex"?24:n.s==="pill"?10:0)),h:lines.length*lh+2*PADY}}
+/* A node is as wide as its text unless it was given a width of its own (n.wd). Then text that does not fit goes onto the next line:
+   it breaks between words, and inside a word only when that single word is wider than the box. */
+function padOf(n){return PADX+(n.s==="hex"?12:n.s==="pill"?5:0)}
+function wrap(par,W){var out=[],cur="",fits=function(t){return mctx.measureText(t).width<=W};
+  par.split(" ").forEach(function(tok){var test=cur===""?tok:cur+" "+tok;
+    if(fits(test)){cur=test;return}
+    if(cur!=="")out.push(cur);
+    while(tok.length>1&&!fits(tok)){var k=tok.length-1;while(k>1&&!fits(tok.slice(0,k)))k--;out.push(tok.slice(0,k));tok=tok.slice(k)}
+    cur=tok});
+  out.push(cur);return out}
+var SZ={},SZN=0;
+function size(n){var font=fontOf(n),key=font+"|"+(n.wd||0)+"|"+(n.s||"")+"|"+n.t,hit=SZ[key];if(hit)return hit;
+  mctx.font=font;var raw=String(n.t).split("\n"),lines=raw,w=0,f=n.f||15,lh=Math.round(f*4/3),pad=padOf(n);
+  if(n.wd){lines=[];raw.forEach(function(par){wrap(par,Math.max(16,n.wd-2*pad)).forEach(function(l){lines.push(l)})});w=n.wd}
+  else{(n.t?raw:["Node"]).forEach(function(l){w=Math.max(w,mctx.measureText(l).width)});w=Math.max(MINW,Math.ceil(w)+2*pad)}
+  if(++SZN>4000){SZ={};SZN=0}
+  return SZ[key]={lines:lines,f:f,lh:lh,w:w,h:lines.length*lh+2*PADY}}
 function shapePath(p,s){var x=p.x,y=p.cy-p.h/2,w=p.w,hh=p.h,r=s==="pill"?hh/2:10;
   if(s==="hex")return "M"+(x+12)+" "+y+"H"+(x+w-12)+"L"+(x+w)+" "+(y+hh/2)+"L"+(x+w-12)+" "+(y+hh)+"H"+(x+12)+"L"+x+" "+(y+hh/2)+"Z";
   return "M"+(x+r)+" "+y+"H"+(x+w-r)+"A"+r+" "+r+" 0 0 1 "+(x+w)+" "+(y+r)+"V"+(y+hh-r)+"A"+r+" "+r+" 0 0 1 "+(x+w-r)+" "+(y+hh)+"H"+(x+r)+"A"+r+" "+r+" 0 0 1 "+x+" "+(y+hh-r)+"V"+(y+r)+"A"+r+" "+r+" 0 0 1 "+(x+r)+" "+y+"Z"}
@@ -384,11 +410,15 @@ function layout(c){
   roots.forEach(function(r){var n=N[r],p=P[r];sub(r);mark(r,r);
     if(typeof n.x==="number"){place(r,0);tm[r]=flip?n.y-p.h/2:n.x;tc[r]=(flip?n.x+p.w/2:n.y)-p.cc}
     else{place(r,at);tm[r]=0;tc[r]=0;at+=p.sub+GR}});
-  /* along the flow every tree (and each side of a brainstorm) has its own columns, each as wide as its widest node */
-  var colW={},layers=[];
-  ids.forEach(function(id){var l=lay[id],p=P[id],g=treeOf[id]+"|"+(side[id]||"r"),cw=colW[g]||(colW[g]={});p.layer=l;p.g=g;(layers[l]||(layers[l]=[])).push(id);cw[l]=Math.max(cw[l]||0,p.m)});
-  ids.forEach(function(id){var p=P[id],r=treeOf[id],cw=colW[p.g],off=0;for(var k=0;k<p.layer;k++)off+=(k===0?P[r].m:(cw[k]||0))+GM;
-    p.ms=(side[id]==="l"?P[r].m-off-p.m:off)+tm[r];p.cc+=tc[r]});
+  /* along the flow a node sits right next to its own parent (after the furthest one, when it has several in the same tree),
+     so a short parent keeps its children close instead of every generation lining up in one column */
+  var layers=[];
+  ids.forEach(function(id){var l=lay[id];P[id].layer=l;(layers[l]||(layers[l]=[])).push(id)});
+  layers.forEach(function(col){col.forEach(function(id){var p=P[id],r=treeOf[id],left=side[id]==="l",edge=null;p.cc+=tc[r];
+    if(prim[id]===null){p.ms=tm[r];return}
+    inn[id].forEach(function(e){var q=P[e.a];if(e.back||treeOf[e.a]!==r||(e.a!==prim[id]&&(side[e.a]||"")!==(side[id]||"")&&prim[e.a]!==null))return;
+      var at=left?q.ms:q.ms+q.m;edge=edge===null?at:left?Math.min(edge,at):Math.max(edge,at)});
+    p.ms=left?edge-GM-p.m:edge+GM})});
   /* where branches join again, move the joining node (and what hangs under it) to the middle of its parents, if there is room */
   function desc(id,acc){acc[id]=1;kids[id].forEach(function(k){desc(k,acc)});return acc}
   layers.forEach(function(col){col.forEach(function(id){
@@ -414,6 +444,27 @@ function roundPoly(p,r){var d="M"+p[0][0]+" "+p[0][1];
     if(rr<1){d+="L"+c[0]+" "+c[1];continue}
     d+="L"+r1(c[0]-(c[0]-a[0])/d1*rr)+" "+r1(c[1]-(c[1]-a[1])/d1*rr)+"Q"+c[0]+" "+c[1]+" "+r1(c[0]+(n[0]-c[0])/d2*rr)+" "+r1(c[1]+(n[1]-c[1])/d2*rr)}
   var z=p[p.length-1];return d+"L"+z[0]+" "+z[1]}
+/* The way around when the simple routes are blocked: lines are laid along the edges of the nodes (kept 10 away from them)
+   and the shortest path with the fewest corners is searched from S to T. R is the list of node boxes. */
+function around(R,S,T){var G=10,xs={},ys={};xs[S[0]]=1;xs[T[0]]=1;ys[S[1]]=1;ys[T[1]]=1;
+  R.forEach(function(o){xs[o.l-G]=1;xs[o.r+G]=1;ys[o.t-G]=1;ys[o.b+G]=1});
+  var num=function(a,b){return a-b},X=Object.keys(xs).map(Number).sort(num),Y=Object.keys(ys).map(Number).sort(num),nx=X.length,ny=Y.length;
+  if(nx*ny>30000)return null;
+  var B=R.map(function(o){return [o.l-G+1,o.t-G+1,o.r+G-1,o.b+G-1]});
+  function free(xa,ya,xb,yb){var l=Math.min(xa,xb),r=Math.max(xa,xb),t=Math.min(ya,yb),b=Math.max(ya,yb);
+    for(var k=0;k<B.length;k++){var q=B[k];if(r>q[0]&&l<q[2]&&b>q[1]&&t<q[3])return false}return true}
+  if(!free(S[0],S[1],S[0],S[1])||!free(T[0],T[1],T[0],T[1]))return null;
+  var si=X.indexOf(S[0]),sj=Y.indexOf(S[1]),ti=X.indexOf(T[0]),tj=Y.indexOf(T[1]),g={},prev={},open=[],steps=0;
+  var key=function(i,j,d){return (i*ny+j)*3+d},est=function(i,j){return Math.abs(X[i]-T[0])+Math.abs(Y[j]-T[1])};
+  g[key(si,sj,1)]=0;open.push([est(si,sj),si,sj,1]);
+  while(open.length&&steps++<20000){var bi=0;for(var m=1;m<open.length;m++)if(open[m][0]<open[bi][0])bi=m;
+    var cur=open.splice(bi,1)[0],i=cur[1],j=cur[2],d=cur[3],ck=key(i,j,d);
+    if(i===ti&&j===tj){var out=[],kk=ck;while(kk!==undefined){var cell=Math.floor(kk/3);out.unshift([X[Math.floor(cell/ny)],Y[cell%ny]]);kk=prev[kk]}return out}
+    if(cur[0]-est(i,j)>g[ck]+1e-6)continue;
+    [[1,0,1],[-1,0,1],[0,1,2],[0,-1,2]].forEach(function(mv){var a=i+mv[0],b=j+mv[1];if(a<0||b<0||a>=nx||b>=ny||!free(X[i],Y[j],X[a],Y[b]))return;
+      var nk=key(a,b,mv[2]),ng=g[ck]+Math.abs(X[a]-X[i])+Math.abs(Y[b]-Y[j])+(mv[2]!==d?24:0);
+      if(g[nk]===undefined||ng<g[nk]-1e-6){g[nk]=ng;prev[nk]=ck;open.push([ng+est(a,b),a,b,mv[2]])}})}
+  return null}
 function route(Lx,P,E){var ids=Lx.ids,b={x0:Infinity,y0:Infinity,x1:-Infinity,y1:-Infinity},M=7,RS={},cnt={};
   function grow(px,py){b.x0=Math.min(b.x0,px);b.x1=Math.max(b.x1,px);b.y0=Math.min(b.y0,py);b.y1=Math.max(b.y1,py)}
   ids.forEach(function(id){var p=P[id];grow(p.x,p.cy-p.h/2);grow(p.x+p.w,p.cy+p.h/2)});
@@ -426,6 +477,11 @@ function route(Lx,P,E){var ids=Lx.ids,b={x0:Infinity,y0:Infinity,x1:-Infinity,y1
     var mp=function(x,y){return sp==="d"?[r1(y),r1(x)]:sp==="l"?[r1(-x),r1(y)]:[r1(x),r1(y)]},ms=function(x,y){var q=mp(x,y);return q[0]+" "+q[1]};
     var a=r1(8+((e.w||1.5)-1.5)*2.2),x1=r1(A.r),y1=r1((A.t+A.b)/2),x2=r1(B.l),y2=r1((B.t+B.b)/2),ax=r1(x2-a+1),v=e.v||0,pts,d;
     e.mid=null;e.auto=0;e.sp=sp;
+    var detour=function(){var w=around(R,[A.r+10,y1],[B.l-10,y2]);if(!w)return null;
+      var full=[[x1,y1]].concat(w,[[ax,y2]]),clean=[full[0]];
+      for(var k=1;k<full.length-1;k++){var a0=clean[clean.length-1],c0=full[k],n0=full[k+1];if(!((a0[0]===c0[0]&&c0[0]===n0[0])||(a0[1]===c0[1]&&c0[1]===n0[1])))clean.push(c0)}
+      clean.push(full[full.length-1]);var mapped=clean.map(function(q){return mp(q[0],q[1])});mapped.forEach(function(q){grow(q[0]-2,q[1]-2);grow(q[0]+2,q[1]+2)});
+      return roundPoly(mapped,10)};
     if(ax-x1>=20||(e.born&&ax-x1>=4)){   /* (the line to a node that is just appearing is always a plain line) */
       /* forwards. Start with the direct curve; whenever the line would touch a node, give that node's column a lane and try again. */
       var block={},tries=0,again=true;
@@ -442,37 +498,55 @@ function route(Lx,P,E){var ids=Lx.ids,b={x0:Infinity,y0:Infinity,x1:-Infinity,y1
           best=r1(best);out.push([L0,best],[R0,best]);prev=best;
           if(k===midK&&must===null){e.mid=mp((L0+R0)/2,best);e.auto=r1(auto)}});
         out.push([ax,y2]);return out};
-      while(again&&tries++<6){pts=build();again=false;
-        for(var i=1;i<pts.length;i++){var p=pts[i-1],q=pts[i],flat=Math.abs(q[1]-p[1])<.5,dx=seg(p,q,pts.length);
-          for(var k=1;k<=12;k++){var t=k/12,u=1-t,sx=flat?p[0]+(q[0]-p[0])*t:u*u*u*p[0]+3*u*u*t*(p[0]+dx)+3*u*t*t*(q[0]-dx)+t*t*t*q[0],sy=flat?p[1]:u*u*u*p[1]+3*u*u*t*p[1]+3*u*t*t*q[1]+t*t*t*q[1];
-            R.forEach(function(o){if(o.id!==e.a&&o.id!==e.b&&!block[o.id]&&sx>o.l-4&&sx<o.r+4&&sy>o.t-5&&sy<o.b+5){block[o.id]=1;again=true}})}}}
-      d="M"+ms(x1,y1);
-      for(var j=1;j<pts.length;j++){var pp=pts[j-1],qq=pts[j],g=mp(qq[0],qq[1]);
-        if(Math.abs(qq[1]-pp[1])<.5)d+="L"+ms(qq[0],qq[1]);
-        else{var ddx=seg(pp,qq,pts.length);d+="C"+ms(pp[0]+ddx,pp[1])+" "+ms(qq[0]-ddx,qq[1])+" "+ms(qq[0],qq[1])}
-        grow(g[0],g[1])}}
+      var sample=function(ps,fn){for(var i=1;i<ps.length;i++){var p=ps[i-1],q=ps[i],flat=Math.abs(q[1]-p[1])<.5,dx=seg(p,q,ps.length);
+        for(var k=1;k<=12;k++){var t=k/12,u=1-t,sx=flat?p[0]+(q[0]-p[0])*t:u*u*u*p[0]+3*u*u*t*(p[0]+dx)+3*u*t*t*(q[0]-dx)+t*t*t*q[0],sy=flat?p[1]:u*u*u*p[1]+3*u*u*t*p[1]+3*u*t*t*q[1]+t*t*t*q[1];
+          R.forEach(function(o){if(o.id!==e.a&&o.id!==e.b&&sx>o.l-4&&sx<o.r+4&&sy>o.t-5&&sy<o.b+5)fn(o)})}}};
+      while(again&&tries++<6){pts=build();again=false;sample(pts,function(o){if(!block[o.id]){block[o.id]=1;again=true}})}
+      var crossed=false,way=null;sample(pts,function(){crossed=true});
+      if(crossed)way=detour();                    /* nodes that are not neatly in columns: find a way around them */
+      if(way){d=way;e.mid=null}
+      else{d="M"+ms(x1,y1);
+        for(var j=1;j<pts.length;j++){var pp=pts[j-1],qq=pts[j],g=mp(qq[0],qq[1]);
+          if(Math.abs(qq[1]-pp[1])<.5)d+="L"+ms(qq[0],qq[1]);
+          else{var ddx=seg(pp,qq,pts.length);d+="C"+ms(pp[0]+ddx,pp[1])+" "+ms(qq[0]-ddx,qq[1])+" "+ms(qq[0],qq[1])}
+          grow(g[0],g[1])}}}
     else{
       /* backwards: out the far side, around the outside, and in from the near side. Normally over the top; when the handle
          was dragged past the nodes, around the other way. */
-      var topLane=Math.min(A.t,B.t)-22,botLane=Math.max(A.b,B.b)+22,sd=topLane+v>(Math.min(A.t,B.t)+Math.max(A.b,B.b))/2?1:-1,ck=sp+sd;cnt[ck]=cnt[ck]||0;
-      var lane=sd<0?topLane-12*cnt[ck]++:botLane+12*cnt[ck]++,xr=x1+26,xl=ax-26,moved=true,guard=0;
-      while(moved&&guard++<40){moved=false;
-        R.forEach(function(o){
-          if(o.r>xl-2&&o.l<xr+2&&lane>o.t-M&&lane<o.b+M){lane=sd<0?o.t-22:o.b+22;moved=true}                              /* a node on the lane: go further out */
-          /* a node on the way out to the lane: turn before it if there is room, otherwise go past it (never along a row it sits on) */
-          if(o.id!==e.a&&o.l-6<xr&&o.r+6>xr&&Math.max(lane,y1)>o.t-2&&Math.min(lane,y1)<o.b+2){
-            if(o.l-x1>=16&&(x1+o.l)/2<xr){xr=(x1+o.l)/2;moved=true}else if(!(y1>o.t-2&&y1<o.b+2)&&o.r+26>xr){xr=o.r+26;moved=true}}
-          if(o.id!==e.b&&o.l-6<xl&&o.r+6>xl&&Math.max(lane,y2)>o.t-2&&Math.min(lane,y2)<o.b+2){
-            if(ax-o.r>=16&&(ax+o.r)/2>xl){xl=(ax+o.r)/2;moved=true}else if(!(y2>o.t-2&&y2<o.b+2)&&o.l-26<xl){xl=o.l-26;moved=true}}})}
-      pts=[[x1,y1],[xr,y1],[xr,lane],[xl,lane],[xl,y2],[ax,y2]].map(function(q){return mp(q[0],q[1])});d=roundPoly(pts,14);
-      e.mid=mp((xl+xr)/2,lane);e.auto=r1(topLane);pts.forEach(function(q){grow(q[0]-2,q[1]-2);grow(q[0]+2,q[1]+2)})}
+      var topLane=Math.min(A.t,B.t)-22,botLane=Math.max(A.b,B.b)+22;
+      var loop=function(sd){var lane=sd<0?topLane-12*(cnt[sp+sd]||0):botLane+12*(cnt[sp+sd]||0),xr=x1+26,xl=ax-26,moved=true,guard=0,limR=Infinity,limL=-Infinity;
+        /* the short piece out of the source and the short piece into the target must not run into a node standing on the same row */
+        R.forEach(function(o){if(o.id===e.a||o.id===e.b)return;
+          if(y1>o.t-2&&y1<o.b+2&&o.r>x1)limR=Math.min(limR,o.l-8);
+          if(y2>o.t-2&&y2<o.b+2&&o.l<ax)limL=Math.max(limL,o.r+8)});
+        xr=Math.max(x1+6,Math.min(xr,limR));xl=Math.min(ax-6,Math.max(xl,limL));
+        while(moved&&guard++<40){moved=false;
+          R.forEach(function(o){
+            if(o.r>xl-2&&o.l<xr+2&&lane>o.t-M&&lane<o.b+M){lane=sd<0?o.t-22:o.b+22;moved=true}                            /* a node on the lane: go further out */
+            /* a node on the way out to the lane: turn before it if there is room, otherwise go past it */
+            if(o.id!==e.a&&o.l-6<xr&&o.r+6>xr&&Math.max(lane,y1)>o.t-2&&Math.min(lane,y1)<o.b+2){
+              if(o.l-x1>=16&&(x1+o.l)/2<xr){xr=(x1+o.l)/2;moved=true}else if(o.r+26>xr&&o.r+26<=limR){xr=o.r+26;moved=true}}
+            if(o.id!==e.b&&o.l-6<xl&&o.r+6>xl&&Math.max(lane,y2)>o.t-2&&Math.min(lane,y2)<o.b+2){
+              if(ax-o.r>=16&&(ax+o.r)/2>xl){xl=(ax+o.r)/2;moved=true}else if(o.l-26<xl&&o.l-26>=limL){xl=o.l-26;moved=true}}})}
+        var q=[[x1,y1],[xr,y1],[xr,lane],[xl,lane],[xl,y2],[ax,y2]],bad=0;
+        R.forEach(function(o){if(o.id===e.a||o.id===e.b)return;
+          for(var k=1;k<q.length;k++){var a0=q[k-1],b0=q[k];if(Math.max(a0[0],b0[0])>o.l+1&&Math.min(a0[0],b0[0])<o.r-1&&Math.max(a0[1],b0[1])>o.t+1&&Math.min(a0[1],b0[1])<o.b-1){bad++;break}}});
+        return {q:q,bad:bad,lane:lane,xl:xl,xr:xr,sd:sd}};
+      /* over the top unless the handle was dragged below the nodes; if that way is blocked and the other is clear, take the other */
+      var wantSd=topLane+v>(Math.min(A.t,B.t)+Math.max(A.b,B.b))/2?1:-1,pick=loop(wantSd);
+      if(pick.bad){var other=loop(-wantSd);if(other.bad<pick.bad)pick=other}
+      var way2=pick.bad?detour():null;
+      if(way2)d=way2;
+      else{cnt[sp+pick.sd]=(cnt[sp+pick.sd]||0)+1;
+        pts=pick.q.map(function(q){return mp(q[0],q[1])});d=roundPoly(pts,14);
+        e.mid=mp((pick.xl+pick.xr)/2,pick.lane);e.auto=r1(topLane);pts.forEach(function(q){grow(q[0]-2,q[1]-2);grow(q[0]+2,q[1]+2)})}}
     e.d=d;e.arrow="M"+ms(x2,y2)+"L"+ms(x2-a,y2-a*.56)+"L"+ms(x2-a,y2+a*.56)+"Z"});
   if(!ids.length)b={x0:0,y0:0,x1:0,y1:0};
   return b}
 
 /* ---------- drawing ---------- */
 function worldSVG(c,Lx,live){var s="";
-  var many=live&&selIds().length>1,fade=Lx.fade||{};
+  var many=live&&selIds().length>1,onlyOne=live&&selIds().length===1&&!sel.e&&!editing,fade=Lx.fade||{};
   Lx.edges.forEach(function(e){var on=live&&(sel.e===e.id||(many&&sel.n[e.a]&&sel.n[e.b])),col=EDGECOLS[e.c]||EDGECOLS.grey,w=e.w||1.5;
     var op=Math.min(fade[e.a]===undefined?1:fade[e.a],fade[e.b]===undefined?1:fade[e.b]);
     s+='<g'+(op<1?' opacity="'+op+'"':"")+'>';
@@ -482,11 +556,14 @@ function worldSVG(c,Lx,live){var s="";
   c.nodes.forEach(function(n){var p=Lx.pos[n.id],col=COLORS[n.c]||COLORS.grey,on=live&&sel.n[n.id],cx=r1(p.x+p.w/2),top=p.cy-p.h/2;
     s+='<g'+(live?' class="node'+(on?" on":"")+(Lx.lifted[n.id]?" lift":"")+'" data-id="'+n.id+'"'+(fade[n.id]!==undefined?' opacity="'+fade[n.id]+'"':""):"")+'><path d="'+shapePath(p,n.s)+'" fill="'+col[0]+'" stroke="'+(on?ACCENT:col[1])+'" stroke-width="'+(on?2.5:1.5)+'" stroke-linejoin="round"/>';
     if(!(live&&editing===n.id)){var lines=n.t?p.lines:(live?["Node"]:[]);
-      s+='<text text-anchor="middle" font-family="'+FAMILY+'" font-size="'+p.f+'" font-weight="'+(n.b?700:500)+'"'+(n.i?' font-style="italic"':"")+' fill="'+(n.t?INK:MUTED)+'"'+(n.t?"":' opacity=".5"')+'>';
-      lines.forEach(function(l,i){s+='<tspan x="'+cx+'" y="'+r1(top+PADY+i*p.lh+.75*p.lh)+'">'+esc(l)+'</tspan>'});s+='</text>'}
+      var tx=n.al==="l"?r1(p.x+padOf(n)):n.al==="r"?r1(p.x+p.w-padOf(n)):cx;
+      s+='<text text-anchor="'+(n.al==="l"?"start":n.al==="r"?"end":"middle")+'" font-family="'+FAMILY+'" font-size="'+p.f+'" font-weight="'+(n.b?700:500)+'"'+(n.i?' font-style="italic"':"")+' fill="'+(n.t?INK:MUTED)+'"'+(n.t?"":' opacity=".5"')+'>';
+      lines.forEach(function(l,i){s+='<tspan x="'+tx+'" y="'+r1(top+PADY+i*p.lh+.75*p.lh)+'">'+esc(l)+'</tspan>'});s+='</text>'}
     if(live&&n.todo){var dn=n.todo.filter(function(q){return q.d}).length,all=dn===n.todo.length;   /* to-dos: a small "2/5" tag on the corner, filled when all are done */
       s+='<g class="badge"><rect x="'+r1(p.x+p.w-30)+'" y="'+r1(top-8)+'" width="34" height="16" rx="8" fill="'+(all?ACCENT:"#fff")+'" stroke="'+ACCENT+'" stroke-width="1.2"/><text x="'+r1(p.x+p.w-13)+'" y="'+r1(top+3.6)+'" text-anchor="middle" font-family="'+FAMILY+'" font-size="10" font-weight="600" fill="'+(all?"#fff":ACCENT)+'">'+dn+"/"+n.todo.length+'</text></g>'}
     else if(live&&(n.note||n.figs))s+='<circle cx="'+(p.x+p.w-(n.s==="hex"?17:n.s==="pill"?13:9))+'" cy="'+r1(top+9)+'" r="3.2" fill="'+ACCENT+'"><title>Has notes</title></circle>';
+    if(live&&on&&onlyOne&&!Lx.lifted[n.id]){var gx=r1(p.x+p.w),gy=r1(p.cy+p.h/2);   /* the grip in the corner: drag it sideways to make the box wider or narrower */
+      s+='<g class="grip" data-size="'+n.id+'"><rect x="'+(gx-13)+'" y="'+(gy-13)+'" width="18" height="18" fill="transparent"/><path d="M'+(gx-9)+' '+(gy-3)+'L'+(gx-3)+' '+(gy-9)+'M'+(gx-5)+' '+(gy-3)+'L'+(gx-3)+' '+(gy-5)+'"/></g>'}
     if(live){var px=p.port[0],py=p.port[1];s+='<g class="port" data-link="'+n.id+'"><circle class="ph" cx="'+px+'" cy="'+py+'" r="10"/><circle class="pd" cx="'+px+'" cy="'+py+'" r="4"/></g>'}
     s+='</g>'});
   if(live&&sel.e)Lx.edges.forEach(function(e){if(e.id===sel.e&&e.mid)s+='<circle class="via'+(e.sp==="d"?" vx":"")+'" data-via="'+e.id+'" cx="'+e.mid[0]+'" cy="'+e.mid[1]+'" r="6"/>'});
@@ -548,7 +625,9 @@ function syncBar(){var ids=selIds(),id=one(),n=id&&find(id),first=ids.length&&fi
   $("selbar").hidden=!(ids.length||sel.e);$("gnode").hidden=$("gtext").hidden=!ids.length;$("gone").hidden=!id;
   $("gedge").hidden=!es.length;$("gins").hidden=!sel.e;$("eauto").hidden=!(sel.e&&e0&&e0.v);$("esep").hidden=!ids.length;
   [].forEach.call(document.querySelectorAll("#swatches .sw"),function(b){b.setAttribute("aria-pressed",n&&(n.c||"grey")===b.getAttribute("data-c")?"true":"false")});
-  [].forEach.call(document.querySelectorAll(".shp"),function(b){b.setAttribute("aria-pressed",n&&(n.s||"round")===b.getAttribute("data-s")?"true":"false")});
+  [].forEach.call(document.querySelectorAll(".shp[data-s]"),function(b){b.setAttribute("aria-pressed",n&&(n.s||"round")===b.getAttribute("data-s")?"true":"false")});
+  [].forEach.call(document.querySelectorAll(".al"),function(b){b.setAttribute("aria-pressed",first&&(first.al||"c")===b.getAttribute("data-al")?"true":"false")});
+  if(document.activeElement!==$("bwd"))$("bwd").value=first&&first.wd?first.wd:"";
   [].forEach.call(document.querySelectorAll("#eswatches .sw"),function(b){b.setAttribute("aria-pressed",e0&&(e0.c||"grey")===b.getAttribute("data-c")?"true":"false")});
   $("bbold").setAttribute("aria-pressed",first&&first.b?"true":"false");$("bital").setAttribute("aria-pressed",first&&first.i?"true":"false");
   if(document.activeElement!==$("fsize"))$("fsize").value=first?(first.f||15):"";
@@ -664,7 +743,9 @@ function redoIt(){restore(redo,hist,"redo")}
 /* ---------- writing in a node ---------- */
 function placeEditor(){if(!editing||!L)return;var p=(D&&D[editing])||L.pos[editing],ta=$("editor"),z=view.z;if(!p)return;
   ta.style.left=(view.x+p.x*z)+"px";ta.style.top=(view.y+(p.cy-p.h/2)*z)+"px";ta.style.width=(p.w*z)+"px";ta.style.height=(p.h*z)+"px";
-  var n=find(editing);ta.style.font=(n.i?"italic ":"")+(n.b?"700 ":"500 ")+(p.f*z)+"px/"+(p.lh*z)+"px "+FAMILY;ta.style.padding=(PADY*z)+"px 0"}
+  var n=find(editing);ta.style.font=(n.i?"italic ":"")+(n.b?"700 ":"500 ")+(p.f*z)+"px/"+(p.lh*z)+"px "+FAMILY;ta.style.padding=(PADY*z)+"px "+(padOf(n)*z)+"px";
+  ta.style.textAlign=n.al==="l"?"left":n.al==="r"?"right":"center";ta.style.whiteSpace=n.wd?"pre-wrap":"pre";ta.style.overflowWrap=n.wd?"anywhere":"normal";
+  if(n.wd&&ta.scrollHeight>ta.clientHeight+2)ta.style.height=ta.scrollHeight+"px"}   /* (should the browser break a line one word earlier than expected, nothing is cut off while typing) */
 function startEdit(id){if(editing&&editing!==id)commitEdit();if(!find(id))return;
   sel={n:{},e:null};sel.n[id]=1;editing=id;var ta=$("editor");ta.hidden=false;ta.value=find(id).t;render();reveal(id);
   ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)}
@@ -764,7 +845,7 @@ function moveSib(id,dir){var par=L.prim[id],list=par?L.kids[par]:L.roots;
   change(function(c){
     if(par){var ia=-1,ib=-1;c.edges.forEach(function(e,k){if(e.a===par&&e.b===id)ia=k;if(e.a===par&&e.b===other)ib=k});var t=c.edges[ia];c.edges[ia]=c.edges[ib];c.edges[ib]=t}
     else{var na=-1,nb=-1;c.nodes.forEach(function(x,k){if(x.id===id)na=k;if(x.id===other)nb=k});var u=c.nodes[na];c.nodes[na]=c.nodes[nb];c.nodes[nb]=u}});reveal(id)}
-function setStyle(key,val){var ids=selIds();if(!ids.length)return;change(function(c){c.nodes.forEach(function(n){if(sel.n[n.id])n[key]=val})})}
+function setStyle(key,val,tag){var ids=selIds();if(!ids.length)return;change(function(c){c.nodes.forEach(function(n){if(sel.n[n.id])n[key]=val})},tag)}
 /* arrow keys: go to the nearest node in that direction, whichever way the flow runs */
 function nav(k){var id=one();if(!id){var first=chart().nodes[0];if(first)select(first.id);return}
   var p=L.pos[id],cx=p.x+p.w/2,cy=p.cy,dx=k==="ArrowLeft"?-1:k==="ArrowRight"?1:0,dy=k==="ArrowUp"?-1:k==="ArrowDown"?1:0,best=null,bs=Infinity;
@@ -782,10 +863,10 @@ function world(e){var r=stage.getBoundingClientRect();return {x:(e.clientX-r.lef
 stage.addEventListener("pointerdown",function(e){if((e.button!==0&&e.button!==1)||e.target===$("editor"))return;
   var a=document.activeElement;if(a&&a!==document.body&&a!==$("editor"))a.blur();
   closeMenus();commitEdit(true);cancelAnimationFrame(viewAnim);
-  var node=hitAt(e,"data-id"),edge=hitAt(e,"data-edge"),port=hitAt(e,"data-link"),via=hitAt(e,"data-via");
+  var node=hitAt(e,"data-id"),edge=hitAt(e,"data-edge"),port=hitAt(e,"data-link"),via=hitAt(e,"data-via"),grip=hitAt(e,"data-size");
   if(linking&&node&&linking.from&&node!==linking.from&&e.button===0){connect(linking.from,node);endLink();e.preventDefault();return}
-  var type=e.button===1||spaceDown?"pan":via?"via":linking?(node?"link":"pan"):e.shiftKey?"box":node?(e.altKey||port?"link":"move"):e.pointerType==="touch"?"pan":"box";
-  drag={type:type,x:e.clientX,y:e.clientY,vx:view.x,vy:view.y,w0:world(e),moved:false,node:node,edge:edge,port:port,via:via,add:e.shiftKey||e.metaKey||e.ctrlKey};
+  var type=e.button===1||spaceDown?"pan":via?"via":grip?"size":linking?(node?"link":"pan"):e.shiftKey?"box":node?(e.altKey||port?"link":"move"):e.pointerType==="touch"?"pan":"box";
+  drag={type:type,x:e.clientX,y:e.clientY,vx:view.x,vy:view.y,w0:world(e),moved:false,node:node,edge:edge,port:port,via:via,grip:grip,w0n:grip&&L.pos[grip]?L.pos[grip].w:0,add:e.shiftKey||e.metaKey||e.ctrlKey};
   try{stage.setPointerCapture(e.pointerId)}catch(err){}e.preventDefault()});
 function boxOf(d,e){var w=world(e);return {x0:Math.min(d.w0.x,w.x),y0:Math.min(d.w0.y,w.y),x1:Math.max(d.w0.x,w.x),y1:Math.max(d.w0.y,w.y)}}
 function markTarget(id){[].forEach.call(document.querySelectorAll("#world .node.target"),function(g){g.classList.remove("target")});
@@ -803,12 +884,15 @@ stage.addEventListener("pointermove",function(e){
   else if(drag.type==="move"){var w2=world(e);lift={id:drag.node,dx:r1(w2.x-drag.w0.x),dy:r1(w2.y-drag.w0.y)};
     if(!sel.n[drag.node]||selIds().length>1||sel.e){sel={n:{},e:null};sel.n[drag.node]=1}
     stage.classList.add("panning");render();var over=nodeAt(w2,L.lifted);markTarget(over&&over!==L.prim[drag.node]?over:null)}
+  else if(drag.type==="size"){var sn=find(drag.grip);
+    if(sn){if(!drag.snap){drag.snap=true;(hist[cur]||(hist[cur]=[])).push(JSON.stringify(chart()));redo[cur]=[];last.tag=""}
+      sn.wd=Math.min(900,Math.max(40,Math.round(drag.w0n+(world(e).x-drag.w0.x))));render()}}
   else if(drag.type==="via"){var ce=null,le=null;chart().edges.forEach(function(x){if(x.id===drag.via)ce=x});L.edges.forEach(function(x){if(x.id===drag.via)le=x});
     if(ce&&le){if(!drag.snap){drag.snap=true;(hist[cur]||(hist[cur]=[])).push(JSON.stringify(chart()));redo[cur]=[];last.tag=""}
       var nv=r1((le.sp==="d"?world(e).x:world(e).y)-le.auto);if(Math.abs(nv)<5)delete ce.v;else ce.v=nv;render()}}
   else if(drag.type==="box"){var b=boxOf(drag,e),m=$("marq");if(m){m.setAttribute("x",b.x0);m.setAttribute("y",b.y0);m.setAttribute("width",b.x1-b.x0);m.setAttribute("height",b.y1-b.y0)}}});
 function endDrag(e){if(!drag)return;var d=drag;drag=null;stage.classList.remove("panning");var t=$("temp");if(t)t.removeAttribute("d");markTarget(null);
-  if(d.type==="via"){if(d.snap){var cv=chart();cv.updated=Date.now();delete cv.ex;charts[cur]=normChart(cv,cur);persist(cur);render()}return}
+  if(d.type==="via"||d.type==="size"){if(d.snap){var cv=chart();cv.updated=Date.now();delete cv.ex;charts[cur]=normChart(cv,cur);persist(cur);render()}return}
   if(d.moved){
     if(d.type==="link"){var sk={};sk[d.node]=1;var to=nodeAt(world(e),sk);if(to){connect(d.node,to);endLink()}}
     else if(d.type==="move"){var skip=L.lifted,dx=lift?lift.dx:0,dy=lift?lift.dy:0;lift=null;L=layout(chart());
@@ -874,7 +958,10 @@ $("ewidth").addEventListener("blur",function(){syncBar()});
 $("eauto").onclick=function(){setEdge("v",function(){return undefined})};
 $("ethin").onclick=function(){setEdge("w",function(w){return Math.max(.5,(w||1.5)-.5)})};
 $("ethick").onclick=function(){setEdge("w",function(w){return Math.min(10,(w||1.5)+.5)})};
-[].forEach.call(document.querySelectorAll(".shp"),function(b){b.onclick=function(){setStyle("s",b.getAttribute("data-s"))}});
+[].forEach.call(document.querySelectorAll(".shp[data-s]"),function(b){b.onclick=function(){setStyle("s",b.getAttribute("data-s"))}});
+[].forEach.call(document.querySelectorAll(".al"),function(b){b.onclick=function(){setStyle("al",b.getAttribute("data-al"))}});
+$("bwd").addEventListener("input",function(){var v=Math.round(+this.value);if(this.value===""||(v>=40&&v<=900))setStyle("wd",this.value===""?0:v,"size")});
+$("bwd").addEventListener("blur",function(){syncBar()});
 $("bchild").onclick=function(){addBelow()};
 $("bbold").onclick=function(){toggle("b")};$("bital").onclick=function(){toggle("i")};$("bsm").onclick=function(){resize(-1)};$("bbig").onclick=function(){resize(1)};
 $("bsib").onclick=function(){var id=one();if(id){commitEdit();addSibling(id)}};
@@ -925,7 +1012,8 @@ $("xpng").onclick=function(){$("exp").open=false;var c=chart(),Lx=layout(c),b=Lx
   Lx.edges.forEach(function(e){var col=EDGECOLS[e.c]||EDGECOLS.grey;g.strokeStyle=col;g.fillStyle=col;g.lineWidth=e.w||1.5;g.stroke(new Path2D(e.d));g.fill(new Path2D(e.arrow))});
   c.nodes.forEach(function(n){var p=Lx.pos[n.id],col=COLORS[n.c]||COLORS.grey,path=new Path2D(shapePath(p,n.s));
     g.fillStyle=col[0];g.fill(path);g.strokeStyle=col[1];g.lineWidth=1.5;g.stroke(path);
-    if(n.t){g.fillStyle=INK;g.font=fontOf(n);g.textAlign="center";g.textBaseline="alphabetic";p.lines.forEach(function(l,i){g.fillText(l,p.x+p.w/2,p.cy-p.h/2+PADY+i*p.lh+.75*p.lh)})}});
+    if(n.t){g.fillStyle=INK;g.font=fontOf(n);g.textAlign=n.al==="l"?"left":n.al==="r"?"right":"center";g.textBaseline="alphabetic";
+      var tx=n.al==="l"?p.x+padOf(n):n.al==="r"?p.x+p.w-padOf(n):p.x+p.w/2;p.lines.forEach(function(l,i){g.fillText(l,tx,p.cy-p.h/2+PADY+i*p.lh+.75*p.lh)})}});
   cv.toBlob(function(blob){if(blob)download(blob,fileName()+".png")},"image/png")};
 /* a flow as one file, with its notes, to-dos and pictures inside: for sending to someone or keeping next to a project */
 $("xjson").onclick=function(){$("exp").open=false;commitEdit();var c=chart();withImages(figIds(c)).then(function(im){
@@ -997,8 +1085,8 @@ function start(user){
   if(!Object.keys(charts).length){var s=starter();charts[s.id]=s}
   var want=lsRaw("fb:cur");openChart(charts[want]?want:newest());status();if(remote)loadAll();
   imgq=ls("fb:imgq")||{};if(remote)Object.keys(imgq).forEach(function(fid){imgGet(fid).then(function(src){if(src)imgUp(fid);else{delete imgq[fid];ls("fb:imgq",imgq)}})});   /* pictures whose upload did not finish last time */
-  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){if(chart())render()});
-  if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener("loadingdone",function(){if(chart())render()})}   /* bold and italic arrive when first used */
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){SZ={};if(chart())render()});
+  if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener("loadingdone",function(){SZ={};if(chart())render()})}   /* bold and italic arrive when first used */
 $("aswap").onclick=function(){setMode(mode==="in"?"up":"in")};
 $("aform").addEventListener("submit",function(ev){ev.preventDefault();if(!sb)return;
   /* the same "username@timeboxer.local" form as Timeboxer, so one account works in both */
