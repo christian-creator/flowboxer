@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flowboxer</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='11' width='11' height='10' rx='3' fill='%23fff' stroke='%231c7558' stroke-width='3.5'/%3E%3Crect x='20' y='11' width='9' height='10' rx='3' fill='%231c7558'/%3E%3Cpath d='M14 16h6' stroke='%231c7558' stroke-width='3'/%3E%3C/svg%3E">
+<script>
+/* ====== SETUP: your two Supabase values (see README.md) ======
+   These are the same project URL and publishable key as in your Timeboxer page,
+   so the same username and password work in both. Never put the secret key here.
+   Leave both values empty ("") to use the page without an account: flows are then kept in this browser only. */
+window.FLOWBOX_CONFIG = {
+  url: "https://qpcykczmmrjlguadgada.supabase.co",        // looks like https://abcdefgh.supabase.co
+  key: "sb_publishable_k05oN7nlE56orkyNtvAl5A_Jp5CdGXR"     // starts with sb_publishable_
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;0,700;1,500;1,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Same quiet look as Timeboxer: white page, ink text, one pine accent. The canvas is a dotted sheet; nodes are soft tinted boxes. */
+:root{color-scheme:light;--bg:#ffffff;--hover:#f2f5f4;--surface:#ffffff;--ink:#17201d;--muted:#63706b;--line:#dde3e0;--accent:#1c7558;--accent-soft:#e3f0ea;--danger:#b23a2e;
+--display:"Bricolage Grotesque","Avenir Next","Segoe UI",sans-serif;--body:"Instrument Sans","Helvetica Neue",Arial,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 var(--body);-webkit-font-smoothing:antialiased;overflow:hidden}
+input,textarea,button,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+button:disabled{opacity:.35;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+[hidden]{display:none!important}
+.label{font:500 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+kbd{font:500 11px var(--mono);border:1px solid var(--line);border-radius:4px;padding:1px 5px;background:#fff;color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* sign-in card */
+.auth{min-height:100%;display:grid;place-items:center;padding:24px 16px}
+.authcard{width:100%;max-width:380px;border:1px solid var(--line);border-radius:16px;padding:28px 26px;display:flex;flex-direction:column;gap:14px}
+.authcard h1{font:700 26px/1.1 var(--display);letter-spacing:-.02em;margin:0}
+.field{display:flex;flex-direction:column;gap:6px}
+.field input{border:1px solid var(--line);border-radius:9px;padding:10px 12px;font-size:16px;width:100%;background:#fff}
+.field input:focus{border-color:var(--accent);outline:2px solid var(--accent-soft)}
+.primary{background:var(--ink);color:#fff;border-radius:9px;padding:11px;font-weight:600;font-size:15px}
+.primary:disabled{opacity:.5}
+.authlinks{display:flex;justify-content:space-between;font-size:14px;color:var(--muted)}
+.authlinks button:hover{color:var(--ink);text-decoration:underline}
+.amsg{font-size:14px;color:var(--accent);margin:0;min-height:1.4em}
+.amsg.err{color:var(--danger)}
+
+/* top bar */
+#app{height:100%;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{font:700 20px/1 var(--display);letter-spacing:-.01em;display:flex;align-items:center;gap:9px}
+.brand i{width:14px;height:14px;border:2.5px solid var(--accent);border-radius:4px;display:block}
+.ver{font:400 11px var(--mono);color:var(--muted);letter-spacing:0;align-self:flex-end;margin-bottom:1px}
+#title{font-weight:600;font-size:16px;border:1px solid transparent;border-radius:8px;padding:6px 9px;width:230px;min-width:0;background:transparent;margin-left:6px}
+#title:hover{border-color:var(--line)}
+#title:focus{border-color:var(--accent);outline:2px solid var(--accent-soft)}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 11px;font-weight:500;white-space:nowrap}
+.btn:hover:not(:disabled){border-color:var(--muted)}
+.spacer{flex:1}
+.status{font:400 11px/1 var(--mono);color:var(--muted);display:flex;align-items:center;gap:6px;white-space:nowrap}
+.status::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.status[data-s=saving]::before{background:var(--muted)}
+.status[data-s=local]::before{background:#c9952b}
+.menu{position:relative}
+.menu summary{list-style:none;cursor:pointer;border:1px solid var(--line);border-radius:8px;padding:6px 11px;font-weight:500;white-space:nowrap}
+.menu summary::-webkit-details-marker{display:none}
+.menu summary:hover{border-color:var(--muted)}
+.menu>div{position:absolute;left:0;top:calc(100% + 6px);z-index:8;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.12);padding:8px;min-width:230px;max-height:70vh;overflow:auto;display:flex;flex-direction:column}
+.menu.right>div{left:auto;right:0}
+.menu>div>span{padding:6px 10px;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.menu>div button{text-align:left;padding:8px 10px;border-radius:7px;display:flex;justify-content:space-between;gap:14px;align-items:baseline}
+.menu>div button:hover{background:var(--hover)}
+.menu>div button small{font:400 11px var(--mono);color:var(--muted);white-space:nowrap}
+.menu>div button[aria-current=true]{background:var(--accent-soft)}
+.menu>div hr{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
+.menu>div button.danger{color:var(--danger)}
+
+/* canvas */
+.stagewrap{flex:1;position:relative;min-height:0}
+.stage{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:default;background-image:radial-gradient(var(--line) 1px,transparent 1.3px);background-size:24px 24px}
+.stage.canpan{cursor:grab}
+.stage.panning{cursor:grabbing}
+.stage svg{width:100%;height:100%;display:block;-webkit-user-select:none;user-select:none}
+.node{cursor:grab}
+.node.lift{opacity:.82}
+/* the small dot on the right edge of a node: drag it to another node to draw a connector */
+.port{opacity:0;cursor:crosshair;transition:opacity .12s}
+.port .ph{fill:transparent}
+.port .pd{fill:#fff;stroke:var(--accent);stroke-width:1.5;transition:r .12s}
+.node:hover .port,.node.on .port{opacity:1}
+.port:hover .pd{fill:var(--accent);r:5.5px}
+.stage.linking .port,.node.lift .port{opacity:0}
+/* the handle in the middle of a selected line: drag it up or down and the line takes another free path */
+.via{fill:#fff;stroke:var(--accent);stroke-width:2;cursor:ns-resize}
+.via:hover{fill:var(--accent-soft)}
+.via.vx{cursor:ew-resize}
+.stage.linking,.stage.linking .node{cursor:crosshair}
+.linkhint{position:absolute;left:12px;right:12px;margin:0 auto;width:fit-content;bottom:64px;z-index:6;background:var(--ink);color:#fff;border-radius:10px;padding:9px 14px;font-size:14px;box-shadow:0 10px 28px rgba(0,0,0,.2);pointer-events:none}
+.linkhint kbd{background:transparent;color:#fff;border-color:rgba(255,255,255,.4)}
+.hit{cursor:pointer}
+#temp{fill:none;stroke:var(--accent);stroke-width:2;stroke-dasharray:5 5;pointer-events:none}
+#marq{fill:rgba(28,117,88,.08);stroke:var(--accent);stroke-width:1;vector-effect:non-scaling-stroke;pointer-events:none}
+.node.target>path{stroke:var(--accent);stroke-width:2.5}
+#editor{position:absolute;margin:0;border:0;outline:0;resize:none;background:transparent;color:var(--ink);text-align:center;white-space:pre;overflow:hidden}
+.empty{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:var(--muted);pointer-events:none;padding:24px}
+.empty b{font:700 22px var(--display);color:var(--ink);display:block;margin-bottom:6px}
+.selbar{position:absolute;top:12px;left:12px;right:12px;margin:0 auto;width:fit-content;z-index:5;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.08);padding:6px 8px}
+.selbar>div{display:flex;align-items:center;gap:6px}
+.selbar .sep{width:1px;height:20px;background:var(--line);margin:0 2px}
+.sw{width:22px;height:22px;border-radius:50%;border:1.5px solid}
+.sw[aria-pressed=true],.shp[aria-pressed=true]{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--accent)}
+.shp{width:30px;height:24px;border-radius:6px;display:grid;place-content:center}
+.shp svg{width:22px;height:14px;display:block}
+.shp path{fill:var(--hover);stroke:var(--muted);stroke-width:1.4;stroke-linejoin:round}
+.tb{padding:5px 9px;border-radius:7px;font-weight:500;font-size:14px;white-space:nowrap}
+.tb:hover:not(:disabled),.shp:hover{background:var(--hover)}
+.tb.danger{color:var(--danger)}
+.num{width:54px;border:1px solid var(--line);border-radius:7px;padding:4px 4px 4px 8px;font-size:14px;background:#fff}
+.num:focus{border-color:var(--accent);outline:2px solid var(--accent-soft)}
+.esw{border-width:0}
+.tb[aria-pressed=true]{background:var(--accent-soft);color:var(--accent)}
+.btn[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+/* notes of the selected node: a card on the right that can be made wide */
+.notes{position:absolute;top:12px;right:14px;bottom:58px;width:300px;z-index:4;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.08);display:flex;flex-direction:column;overflow:hidden}
+.notes.big{width:min(720px,calc(100% - 28px));z-index:7}
+.notes header{display:flex;align-items:center;gap:6px;padding:8px 8px 8px 14px;border-bottom:1px solid var(--line)}
+.notes header b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.nbody{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column}
+#ntext{flex:none;width:100%;min-height:110px;border:0;outline:0;resize:none;padding:12px 14px;line-height:1.55;background:transparent;font-size:15px;overflow:hidden}
+.notes.big #ntext{font-size:16px;padding:18px 22px}
+.notes>small{padding:6px 14px 8px;color:var(--muted);font:400 11px var(--mono);border-top:1px solid var(--line)}
+.notes section{border-top:1px solid var(--line);padding:10px 14px 12px}
+.notes.big section{padding:12px 22px 14px}
+.nh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.nh small,.notes section>small{color:var(--muted);font:400 11px var(--mono)}
+.notes section>small{display:block;margin-top:4px}
+#todos{list-style:none;margin:0 0 4px;padding:0;display:flex;flex-direction:column;gap:1px}
+#todos li{display:flex;align-items:center;gap:8px}
+#todos input[type=checkbox]{width:16px;height:16px;accent-color:var(--accent);flex:none;margin:0;cursor:pointer}
+.ti{flex:1;min-width:0;border:0;border-bottom:1px solid transparent;padding:5px 2px;background:transparent;font-size:14.5px}
+.ti:focus{outline:0;border-bottom-color:var(--accent)}
+#todos li.done .ti{text-decoration:line-through;color:var(--muted)}
+.tx{opacity:0;color:var(--muted);padding:1px 7px;border-radius:6px;font-size:16px;line-height:1.2}
+#todos li:hover .tx,.tx:focus-visible{opacity:1}
+.tx:hover{background:var(--hover);color:var(--danger)}
+.notes section .tb{margin-left:-9px;color:var(--accent)}
+#figs{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;margin-bottom:6px}
+#figs:empty{display:none}
+.fig{position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--hover);aspect-ratio:4/3;cursor:zoom-in}
+.fig img{width:100%;height:100%;object-fit:contain;display:block;font-size:11px;color:var(--muted)}
+.fig button{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.94);border:1px solid var(--line);opacity:0;line-height:1}
+.fig:hover button,.fig button:focus-visible{opacity:1}
+.fig button:hover{color:var(--danger)}
+.notes.drop{outline:2px dashed var(--accent);outline-offset:-4px}
+.lightbox{position:fixed;inset:0;z-index:40;background:rgba(23,32,29,.84);display:grid;place-items:center;padding:24px;cursor:zoom-out}
+.lightbox img{max-width:100%;max-height:calc(100vh - 48px);border-radius:8px;background:#fff;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.notesbig .selbar,.notesbig .hint{display:none}
+@media (min-width:761px){.withnotes .selbar{right:326px}.withnotes .hint{max-width:calc(100% - 350px)}}
+@media (max-width:760px){.notes{left:14px;width:auto;top:auto;height:42%}.notes.big{width:auto;top:12px;height:auto}}
+.zoom{position:absolute;right:14px;bottom:12px;z-index:4;display:flex;align-items:center;gap:4px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:3px}
+.zoom button{min-width:30px;height:28px;border-radius:7px;font-weight:500;padding:0 8px}
+.zoom button:hover{background:var(--hover)}
+.zoom span{font:400 11px var(--mono);color:var(--muted);min-width:42px;text-align:center}
+.hint{position:absolute;left:16px;bottom:14px;margin:0;max-width:calc(100% - 300px);color:var(--muted);font-size:12.5px;line-height:1.9;pointer-events:none}
+@media (max-width:760px){.hint{display:none}#title{flex:1;width:120px}.top{gap:8px}.spacer{display:none}.status{font-size:0;gap:0;margin-left:auto}}
+.banner{position:absolute;left:50%;top:64px;transform:translateX(-50%);z-index:6;background:#fff7e0;border:1px solid #e6c873;border-radius:10px;padding:10px 14px;max-width:min(560px,calc(100% - 24px));font-size:14px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:30;background:var(--ink);color:#fff;border-radius:10px;padding:10px 16px;box-shadow:0 10px 28px rgba(0,0,0,.2);font-size:14px;max-width:calc(100vw - 32px)}
+</style>
+</head>
+<body>
+
+<div class="auth" id="auth" hidden>
+  <form class="authcard" id="aform">
+    <div class="brand"><i></i>Flowboxer<span class="ver"></span></div>
+    <h1 id="atitle">Sign in</h1>
+    <label class="field"><span class="label">Username</span><input type="text" id="aemail" autocomplete="username" autocapitalize="none" spellcheck="false" pattern="[A-Za-z0-9._\-]{3,30}" title="3 to 30 letters, numbers, dots, dashes or underscores" required></label>
+    <label class="field"><span class="label">Password</span><input type="password" id="apass" autocomplete="current-password" minlength="6" required></label>
+    <button class="primary" id="ago" type="submit">Sign in</button>
+    <p class="amsg" id="amsg" role="status"></p>
+    <div class="authlinks"><button type="button" id="aswap">Create an account</button></div>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <header class="top">
+    <div class="brand"><i></i>Flowboxer<span class="ver"></span></div>
+    <input type="text" id="title" aria-label="Name of this flow" maxlength="120" spellcheck="false">
+    <details class="menu" id="flows"><summary>Flows</summary><div id="flowlist"></div></details>
+    <details class="menu" id="lay"><summary>Layout</summary><div>
+      <button type="button" data-dir="right"><span>&rarr;&ensp;Sideways</span><small>left to right</small></button>
+      <button type="button" data-dir="down"><span>&darr;&ensp;Downwards</span><small>top to bottom</small></button>
+      <button type="button" data-dir="mind"><span>&harr;&ensp;Brainstorm</span><small>out to both sides</small></button>
+    </div></details>
+    <button type="button" class="btn" id="bundo" title="Undo (Ctrl/Cmd+Z)" aria-label="Undo">&#8630;</button>
+    <button type="button" class="btn" id="bredo" title="Redo (Ctrl/Cmd+Shift+Z)" aria-label="Redo">&#8631;</button>
+    <button type="button" class="btn" id="bnotes" aria-pressed="true" title="Show or hide the notes of the selected node">Notes</button>
+    <span class="spacer"></span>
+    <div class="status" id="status" data-s="saving" role="status">Loading</div>
+    <details class="menu right" id="exp"><summary>Export</summary><div>
+      <button type="button" id="xpng">Picture (.png)</button>
+      <button type="button" id="xsvg">Vector picture (.svg)</button>
+      <button type="button" id="xtxt">Copy as text outline</button>
+      <hr>
+      <button type="button" id="xjson">Flow file with notes and figures (.json)</button>
+    </div></details>
+    <details class="menu right" id="acct"><summary>Account</summary><div>
+      <span id="whoami"></span>
+      <button type="button" id="bexport">Download backup (.json)</button>
+      <button type="button" id="bimport">Restore from backup</button>
+      <button type="button" id="bout">Sign out</button>
+      <input type="file" id="bfile" accept="application/json,.json" hidden>
+      <input type="file" id="ofile" accept="application/json,.json" hidden>
+    </div></details>
+  </header>
+
+  <div class="stagewrap" id="wrap">
+    <div class="stage" id="stage">
+      <svg id="svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Flowchart canvas"><g id="world"></g></svg>
+      <textarea id="editor" hidden wrap="off" spellcheck="false" aria-label="Node text"></textarea>
+    </div>
+    <div class="empty" id="empty" hidden><div><b>An empty flow</b>Double-click the page or press <kbd>Enter</kbd> to add the first node.</div></div>
+    <div class="selbar" id="selbar" hidden>
+      <div id="gnode">
+        <div id="swatches"></div>
+        <i class="sep"></i>
+        <button type="button" class="shp" data-s="round" title="Rounded box" aria-label="Rounded box"><svg viewBox="0 0 22 14"><path d="M4 1h14a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H4a3 3 0 0 1-3-3V4a3 3 0 0 1 3-3Z"/></svg></button>
+        <button type="button" class="shp" data-s="pill" title="Pill (start or end)" aria-label="Pill"><svg viewBox="0 0 22 14"><path d="M7 1h8a6 6 0 0 1 0 12H7A6 6 0 0 1 7 1Z"/></svg></button>
+        <button type="button" class="shp" data-s="hex" title="Hexagon (decision)" aria-label="Hexagon"><svg viewBox="0 0 22 14"><path d="M5 1h12l4 6-4 6H5L1 7Z"/></svg></button>
+      </div>
+      <div id="gtext">
+        <i class="sep"></i>
+        <button type="button" class="tb" id="bbold" title="Bold (Ctrl/Cmd+B)" aria-label="Bold"><b>B</b></button>
+        <button type="button" class="tb" id="bital" title="Italic (Ctrl/Cmd+I)" aria-label="Italic"><i>I</i></button>
+        <button type="button" class="tb" id="bsm" title="Smaller text" aria-label="Smaller text">A&minus;</button>
+        <input type="number" class="num" id="fsize" min="8" max="72" step="1" inputmode="numeric" title="Text size (8 to 72)" aria-label="Text size">
+        <button type="button" class="tb" id="bbig" title="Larger text" aria-label="Larger text">A+</button>
+        <i class="sep"></i>
+        <button type="button" class="tb" id="bchild" title="Add a child (Tab). With several nodes selected, the child is joined to all of them.">+ Child</button>
+      </div>
+      <div id="gone">
+        <button type="button" class="tb" id="bsib" title="Add a sibling (Enter)">+ Sibling</button>
+      </div>
+      <div id="gedge">
+        <i class="sep" id="esep"></i><span class="label">Lines</span>
+        <div id="eswatches"></div>
+        <button type="button" class="tb" id="ethin" title="Thinner line" aria-label="Thinner line">&minus;</button>
+        <input type="number" class="num" id="ewidth" min="0.5" max="10" step="0.5" inputmode="decimal" title="Line thickness (0.5 to 10)" aria-label="Line thickness">
+        <button type="button" class="tb" id="ethick" title="Thicker line" aria-label="Thicker line">+</button>
+        <button type="button" class="tb" id="eauto" title="Let this line find its own path again">Auto path</button>
+        <span id="gins"><button type="button" class="tb" id="bins" title="Insert a node here (Enter)">Insert node</button></span>
+      </div>
+      <i class="sep"></i>
+      <button type="button" class="tb danger" id="bdel" title="Delete (Delete key). Shift+Delete also removes everything after it.">Delete</button>
+    </div>
+    <aside class="notes" id="notes" hidden aria-label="Notes of the selected node">
+      <header><span class="label">Notes</span><b id="ntitle"></b>
+        <button type="button" class="tb" id="nexp" aria-pressed="false" title="Make the notes wide, or narrow again">Expand</button>
+        <button type="button" class="tb" id="nclose" title="Hide the notes" aria-label="Hide the notes">&times;</button></header>
+      <div class="nbody">
+        <textarea id="ntext" placeholder="Comments about this step: what it means, links, results..." spellcheck="true" aria-label="Notes"></textarea>
+        <section>
+          <div class="nh"><span class="label">To do</span><small id="tcount"></small></div>
+          <ul id="todos"></ul>
+          <button type="button" class="tb" id="tadd">+ Add a to-do</button>
+        </section>
+        <section>
+          <div class="nh"><span class="label">Figures</span><small id="fcount"></small></div>
+          <div id="figs"></div>
+          <button type="button" class="tb" id="fadd">+ Add a figure</button>
+          <small>Or copy a picture and paste it here (Ctrl/Cmd+V), or drop a file.</small>
+          <input type="file" id="ffile" accept="image/*" multiple hidden>
+        </section>
+      </div>
+      <small id="ncount"></small>
+    </aside>
+    <div class="linkhint" id="linkhint" hidden role="status"></div>
+    <div class="banner" id="banner" hidden role="alert"></div>
+    <p class="hint"><kbd>Tab</kbd> child &nbsp; <kbd>Enter</kbd> sibling &nbsp; type to write &nbsp; drag on the page to select &nbsp; <kbd>Space</kbd>+drag to move the page &nbsp; drag a node to move it &nbsp; drag its dot to connect</p>
+    <div class="zoom"><button type="button" id="zout" aria-label="Zoom out">&minus;</button><span id="zpct">100%</span><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zfit" title="Show the whole flow">Fit</button><button type="button" id="ztidy" title="Put every node back in automatic order">Tidy</button></div>
+  </div>
+</div>
+
+<div class="lightbox" id="lb" hidden><img alt="Figure, full size"></div>
+
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var uid=function(){return Math.random().toString(36).slice(2,9)};
+var esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})};
+var r1=function(n){return Math.round(n*10)/10};
+function h(tag,attrs,kids){var e=document.createElement(tag);for(var k in attrs||{}){var v=attrs[k];if(v==null||v===false)continue;
+  if(k==="class")e.className=v;else if(k==="text")e.textContent=v;else if(k.slice(0,2)==="on")e.addEventListener(k.slice(2),v);else e.setAttribute(k,v===true?"":v);}
+  (kids||[]).forEach(function(c){if(c)e.appendChild(c)});return e}
+var VERSION="0.11";
+[].forEach.call(document.querySelectorAll(".ver"),function(e){e.textContent="v"+VERSION});
+
+/* ---------- look of the chart (one place, used for the screen, the .svg and the .png) ---------- */
+var INK="#17201d",MUTED="#63706b",EDGE="#8a9691",ACCENT="#1c7558";
+var COLORS={grey:["#f2f5f4","#c3ccc8"],blue:["#e3edfb","#8fb2e6"],green:["#e3f0ea","#7fb8a0"],amber:["#fbf0d4","#dcb657"],rose:["#fbe6e2","#e09a90"],violet:["#ece7fa","#a99be0"]};
+var EDGECOLS={grey:"#8a9691",ink:"#17201d",blue:"#4a7fd0",green:"#2f8f6a",amber:"#c9952b",rose:"#cc5a4c",violet:"#7a68c9"};
+var FAMILY="Instrument Sans, Helvetica Neue, Arial, sans-serif";
+var REDUCED=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+function fontOf(n,z){return (n.i?"italic ":"")+(n.b?"700 ":"500 ")+((n.f||15)*(z||1))+"px "+FAMILY}
+var PADX=16,PADY=10,MINW=56,HGAP=56,VGAP=14,ROOTGAP=34;
+
+/* ---------- a flow: {id,name,updated,nodes:[{id,t,c,s,b,i,f,note}],edges:[{id,a,b,n,c,w,v}]} (a connector may have its own colour c, thickness w, and v: how far its path was dragged aside).
+   t text, c colour, s shape, b bold, i italic, f text size, note the comments kept with the node, todo its small to-do list [{t,d}], figs its pictures [{id,w,h}] (the pictures themselves are stored apart),
+   x and y where a node without a parent was dropped (left edge and middle). Everything under it is placed from there.
+   Positions are never stored: the layout below places everything. The order of a node's outgoing edges is the order of its children. ---------- */
+function normChart(x,id){x=x||{};var seen={},nodes=[];
+  (x.nodes||[]).forEach(function(n){if(!n||!n.id||seen[n.id])return;seen[n.id]=1;var o={id:String(n.id),t:String(n.t||"")};
+    if(COLORS[n.c]&&n.c!=="grey")o.c=n.c;if(n.s==="pill"||n.s==="hex")o.s=n.s;
+    if(n.b)o.b=1;if(n.i)o.i=1;var f=Math.round(+n.f);if(f>=8&&f<=72&&f!==15)o.f=f;if(n.note)o.note=String(n.note).slice(0,20000);
+    if(typeof n.x==="number"&&typeof n.y==="number"&&isFinite(n.x)&&isFinite(n.y)){o.x=n.x;o.y=n.y}
+    if(n.side==="l"||n.side==="r")o.side=n.side;
+    if(Array.isArray(n.todo)){var td=n.todo.filter(Boolean).slice(0,100).map(function(q){var it={t:String(q.t||"").slice(0,300)};if(q.d)it.d=1;return it});if(td.length)o.todo=td}
+    if(Array.isArray(n.figs)){var fg=n.figs.filter(function(q){return q&&q.id}).slice(0,40).map(function(q){return {id:String(q.id),w:+q.w||0,h:+q.h||0}});if(fg.length)o.figs=fg}
+    nodes.push(o)});
+  var es={},edges=[],top=0;
+  (x.edges||[]).forEach(function(e){if(!e||!seen[e.a]||!seen[e.b]||e.a===e.b||es[e.a+">"+e.b])return;es[e.a+">"+e.b]=1;
+    var o={id:String(e.id||uid()),a:String(e.a),b:String(e.b)};if(e.n>0&&isFinite(e.n)){o.n=+e.n;top=Math.max(top,o.n)}
+    if(EDGECOLS[e.c]&&e.c!=="grey")o.c=e.c;var w=Math.round(+e.w*2)/2;if(w>=.5&&w<=10&&w!==1.5)o.w=w;
+    if(typeof e.v==="number"&&isFinite(e.v)&&e.v&&Math.abs(e.v)<=4000)o.v=r1(e.v);edges.push(o)});
+  edges.forEach(function(e){if(!e.n)e.n=++top});   /* n = the order the connectors were made in */
+  var c={id:id,name:String(x.name||"Untitled flow").slice(0,120),updated:+x.updated||0,nodes:nodes,edges:edges};if(x.dir==="down"||x.dir==="mind")c.dir=x.dir;if(x.ex)c.ex=true;return c}
+function starter(){var n=function(t,c,s){var o={id:uid(),t:t};if(c)o.c=c;if(s)o.s=s;return o},e=function(a,b){return {id:uid(),a:a.id,b:b.id}};
+  var a=n("Idea",null,"pill"),b=n("Draft","blue"),c=n("Review","amber","hex"),d=n("Publish","green","pill"),f=n("Revise","rose");
+  return normChart({name:"Example flow",ex:true,nodes:[a,b,c,d,f],edges:[e(a,b),e(b,c),e(c,d),e(c,f),e(f,b)]},uid())}
+
+/* ---------- layout: columns by depth, children stacked next to their parent, a node with several parents centred between them, loops drawn over the top ---------- */
+var mctx=document.createElement("canvas").getContext("2d");
+function size(n){mctx.font=fontOf(n);var lines=String(n.t).split("\n"),w=0,f=n.f||15,lh=Math.round(f*4/3);
+  (n.t?lines:["Node"]).forEach(function(l){w=Math.max(w,mctx.measureText(l).width)});
+  return {lines:lines,f:f,lh:lh,w:Math.max(MINW,Math.ceil(w)+2*PADX+(n.s==="hex"?24:n.s==="pill"?10:0)),h:lines.length*lh+2*PADY}}
+function shapePath(p,s){var x=p.x,y=p.cy-p.h/2,w=p.w,hh=p.h,r=s==="pill"?hh/2:10;
+  if(s==="hex")return "M"+(x+12)+" "+y+"H"+(x+w-12)+"L"+(x+w)+" "+(y+hh/2)+"L"+(x+w-12)+" "+(y+hh)+"H"+(x+12)+"L"+x+" "+(y+hh/2)+"Z";
+  return "M"+(x+r)+" "+y+"H"+(x+w-r)+"A"+r+" "+r+" 0 0 1 "+(x+w)+" "+(y+r)+"V"+(y+hh-r)+"A"+r+" "+r+" 0 0 1 "+(x+w-r)+" "+(y+hh)+"H"+(x+r)+"A"+r+" "+r+" 0 0 1 "+x+" "+(y+hh-r)+"V"+(y+r)+"A"+r+" "+r+" 0 0 1 "+(x+r)+" "+y+"Z"}
+/* where a node's connection dot sits, and where its outgoing lines start: on the side the flow leaves it */
+function setPort(p){p.port=p.dir==="d"?[r1(p.x+p.w/2),r1(p.cy+p.h/2)]:p.dir==="l"?[r1(p.x),r1(p.cy)]:[r1(p.x+p.w),r1(p.cy)]}
+/* A flow can run three ways (c.dir): "right" (the default) left to right, "down" top to bottom, and "mind", where a top node
+   sits in the middle and its branches go out to the right and to the left like a brainstorm.
+   The placing itself is worked out along two made-up axes, "along the flow" (m, ms) and "across it" (c, cc), and turned into x and y at the end. */
+function layout(c){
+  var mode=c.dir==="down"||c.dir==="mind"?c.dir:"right",flip=mode==="down",GM=flip?46:HGAP,GC=flip?22:VGAP,GR=flip?40:ROOTGAP;
+  var P={},N={},ids=[],out={},inn={};
+  c.nodes.forEach(function(n){var s=size(n);P[n.id]={w:s.w,h:s.h,lines:s.lines,f:s.f,lh:s.lh,layer:0,cy:0,x:0,m:flip?s.h:s.w,c:flip?s.w:s.h,ms:0,cc:0,dir:flip?"d":"r"};ids.push(n.id);N[n.id]=n;out[n.id]=[];inn[n.id]=[]});
+  var E=c.edges.filter(function(e){return P[e.a]&&P[e.b]&&e.a!==e.b}).map(function(e){return {id:e.id,a:e.a,b:e.b,n:e.n||0,c:e.c,w:e.w,v:e.v,back:false}});
+  E.forEach(function(e){out[e.a].push(e);inn[e.b].push(e)});
+  /* a connector that closes a loop is drawn around the outside and ignored for placing. Going through the connectors in the order
+     they were made, the one that would close a circle is the loop, so reordering never turns a flow inside out. */
+  var fwd={};ids.forEach(function(id){fwd[id]=[]});
+  function reaches(from,to){var seen={},stack=[from];while(stack.length){var q=stack.pop();if(q===to)return true;if(seen[q])continue;seen[q]=1;fwd[q].forEach(function(t){stack.push(t)})}return false}
+  E.slice().sort(function(a,b){return a.n-b.n}).forEach(function(e){if(reaches(e.b,e.a))e.back=true;else fwd[e.a].push(e.b)});
+  var lay={};
+  function layerOf(id){if(lay[id]!==undefined)return lay[id];var m=0;inn[id].forEach(function(e){if(!e.back)m=Math.max(m,layerOf(e.a)+1)});return lay[id]=m}
+  ids.forEach(layerOf);
+  /* each node hangs under one "main" parent (the deepest one); that gives a tree to stack */
+  var prim={},kids={};ids.forEach(function(id){kids[id]=[]});
+  ids.forEach(function(id){var best=null;inn[id].forEach(function(e){if(!e.back&&(best===null||lay[e.a]>lay[best]))best=e.a});prim[id]=best});
+  ids.forEach(function(id){out[id].forEach(function(e){if(!e.back&&prim[e.b]===id)kids[id].push(e.b)})});
+  var roots=ids.filter(function(id){return prim[id]===null});
+  /* brainstorm: every branch of a top node goes out to the right or to the left. A branch keeps the side it was given (n.side);
+     a new one goes to the side that has fewer branches. */
+  var side={};
+  function setSide(id,sd){side[id]=sd;P[id].dir=sd;kids[id].forEach(function(k){setSide(k,sd)})}
+  if(mode==="mind")roots.forEach(function(r){var cnt={l:0,r:0};
+    kids[r].forEach(function(k){var sd=N[k].side;if(sd==="l"||sd==="r")cnt[sd]++});
+    kids[r].forEach(function(k){var sd=N[k].side;if(sd!=="l"&&sd!=="r"){sd=cnt.l<cnt.r?"l":"r";cnt[sd]++}setSide(k,sd)})});
+  function ksum(list){var t=0;list.forEach(function(k,i){t+=sub(k)+(i?GC:0)});return t}
+  function sub(id){var p=P[id];
+    if(mode==="mind"&&prim[id]===null){p.kr=kids[id].filter(function(k){return side[k]==="r"});p.kl=kids[id].filter(function(k){return side[k]==="l"});
+      p.tr=ksum(p.kr);p.tl=ksum(p.kl);return p.sub=Math.max(p.c,p.tr,p.tl)}
+    p.kt=ksum(kids[id]);return p.sub=Math.max(p.c,p.kt)}
+  function stack(list,at){list.forEach(function(ch){place(ch,at);at+=P[ch].sub+GC})}
+  function place(id,top){var p=P[id],k=kids[id];
+    if(mode==="mind"&&prim[id]===null){p.cc=top+p.sub/2;stack(p.kr,p.cc-p.tr/2);stack(p.kl,p.cc-p.tl/2);return}
+    stack(k,top+(p.sub-p.kt)/2);
+    var cc=k.length?(P[k[0]].cc+P[k[k.length-1]].cc)/2:top+p.sub/2;
+    p.cc=Math.min(Math.max(cc,top+p.c/2),top+p.sub-p.c/2)}
+  /* a tree whose top node was dropped somewhere stays there; the others are lined up next to each other */
+  var at=0,tm={},tc={},treeOf={};
+  function mark(id,r){treeOf[id]=r;kids[id].forEach(function(k){mark(k,r)})}
+  roots.forEach(function(r){var n=N[r],p=P[r];sub(r);mark(r,r);
+    if(typeof n.x==="number"){place(r,0);tm[r]=flip?n.y-p.h/2:n.x;tc[r]=(flip?n.x+p.w/2:n.y)-p.cc}
+    else{place(r,at);tm[r]=0;tc[r]=0;at+=p.sub+GR}});
+  /* along the flow every tree (and each side of a brainstorm) has its own columns, each as wide as its widest node */
+  var colW={},layers=[];
+  ids.forEach(function(id){var l=lay[id],p=P[id],g=treeOf[id]+"|"+(side[id]||"r"),cw=colW[g]||(colW[g]={});p.layer=l;p.g=g;(layers[l]||(layers[l]=[])).push(id);cw[l]=Math.max(cw[l]||0,p.m)});
+  ids.forEach(function(id){var p=P[id],r=treeOf[id],cw=colW[p.g],off=0;for(var k=0;k<p.layer;k++)off+=(k===0?P[r].m:(cw[k]||0))+GM;
+    p.ms=(side[id]==="l"?P[r].m-off-p.m:off)+tm[r];p.cc+=tc[r]});
+  /* where branches join again, move the joining node (and what hangs under it) to the middle of its parents, if there is room */
+  function desc(id,acc){acc[id]=1;kids[id].forEach(function(k){desc(k,acc)});return acc}
+  layers.forEach(function(col){col.forEach(function(id){
+    var ps=[];inn[id].forEach(function(e){if(!e.back&&ps.indexOf(e.a)<0)ps.push(e.a)});if(ps.length<2)return;
+    var want=ps.reduce(function(sm,q){return sm+P[q].cc},0)/ps.length,S=desc(id,{}),keys=Object.keys(S);
+    [1,.5].some(function(f){var d=(want-P[id].cc)*f;if(Math.abs(d)<1)return true;
+      var ok=keys.every(function(k){return ids.every(function(m){var a=P[k],o=P[m];
+        return S[m]||a.ms>o.ms+o.m+4||o.ms>a.ms+a.m+4||Math.abs(a.cc+d-o.cc)>=(a.c+o.c)/2+GC})});
+      if(ok)keys.forEach(function(k){P[k].cc+=d});return ok})})});
+  ids.forEach(function(id){var p=P[id];if(flip){p.x=p.cc-p.w/2;p.cy=p.ms+p.h/2}else{p.x=p.ms;p.cy=p.cc}});
+  /* while a node is being dragged, it and everything under it follow the pointer */
+  var lifted={};if(lift&&P[lift.id]){desc(lift.id,lifted);Object.keys(lifted).forEach(function(k){P[k].x+=lift.dx;P[k].cy+=lift.dy})}
+  ids.forEach(function(id){setPort(P[id])});
+  var Lx={pos:P,edges:E,kids:kids,prim:prim,roots:roots,layers:layers,treeOf:treeOf,lifted:lifted,ids:ids,mode:mode,flip:flip,side:side};
+  Lx.bounds=route(Lx,P,E);return Lx}
+/* The connector lines for a given set of node places. Kept apart from the placing so the in-between pictures,
+   while things glide to a new place, can draw their lines too.
+   A line never runs through a node. Going left to right it looks at the nodes in its way, column by column, and takes the nearest
+   free lane above, below or between them. A line that has to go back to the left loops around over the top, or under the bottom.
+   e.v is how far the user dragged the line's handle away from the automatic lane: the line then takes the free lane nearest to that. */
+function roundPoly(p,r){var d="M"+p[0][0]+" "+p[0][1];
+  for(var i=1;i<p.length-1;i++){var a=p[i-1],c=p[i],n=p[i+1],d1=Math.hypot(c[0]-a[0],c[1]-a[1]),d2=Math.hypot(n[0]-c[0],n[1]-c[1]),rr=Math.min(r,d1/2,d2/2);
+    if(rr<1){d+="L"+c[0]+" "+c[1];continue}
+    d+="L"+r1(c[0]-(c[0]-a[0])/d1*rr)+" "+r1(c[1]-(c[1]-a[1])/d1*rr)+"Q"+c[0]+" "+c[1]+" "+r1(c[0]+(n[0]-c[0])/d2*rr)+" "+r1(c[1]+(n[1]-c[1])/d2*rr)}
+  var z=p[p.length-1];return d+"L"+z[0]+" "+z[1]}
+function route(Lx,P,E){var ids=Lx.ids,b={x0:Infinity,y0:Infinity,x1:-Infinity,y1:-Infinity},M=7,RS={},cnt={};
+  function grow(px,py){b.x0=Math.min(b.x0,px);b.x1=Math.max(b.x1,px);b.y0=Math.min(b.y0,py);b.y1=Math.max(b.y1,py)}
+  ids.forEach(function(id){var p=P[id];grow(p.x,p.cy-p.h/2);grow(p.x+p.w,p.cy+p.h/2)});
+  /* A line is worked out as if it always ran from left to right. For a node that is entered from the right (left side of a brainstorm)
+     the picture is mirrored first, for one entered from the top it is turned on its side, and the finished line is turned back. */
+  function space(sp){if(RS[sp])return RS[sp];var list=[],map={};
+    ids.forEach(function(id){var p=P[id],l=p.x,r=p.x+p.w,t=p.cy-p.h/2,bb=p.cy+p.h/2,o=sp==="d"?{id:id,l:t,r:bb,t:l,b:r}:sp==="l"?{id:id,l:-r,r:-l,t:t,b:bb}:{id:id,l:l,r:r,t:t,b:bb};list.push(o);map[id]=o});
+    return RS[sp]={list:list,map:map}}
+  E.forEach(function(e){var sp=P[e.b].dir||"r",S=space(sp),R=S.list,A=S.map[e.a],B=S.map[e.b];
+    var mp=function(x,y){return sp==="d"?[r1(y),r1(x)]:sp==="l"?[r1(-x),r1(y)]:[r1(x),r1(y)]},ms=function(x,y){var q=mp(x,y);return q[0]+" "+q[1]};
+    var a=r1(8+((e.w||1.5)-1.5)*2.2),x1=r1(A.r),y1=r1((A.t+A.b)/2),x2=r1(B.l),y2=r1((B.t+B.b)/2),ax=r1(x2-a+1),v=e.v||0,pts,d;
+    e.mid=null;e.auto=0;e.sp=sp;
+    if(ax-x1>=20||(e.born&&ax-x1>=4)){   /* (the line to a node that is just appearing is always a plain line) */
+      /* forwards. Start with the direct curve; whenever the line would touch a node, give that node's column a lane and try again. */
+      var block={},tries=0,again=true;
+      var seg=function(p,q,n){var dx=Math.max(q[0]-p[0],0)/2;return n===2?Math.max(18,dx):dx};
+      var build=function(){var obs=R.filter(function(o){return block[o.id]&&o.r>x1+2&&o.l<ax-2}).sort(function(p,q){return p.l-q.l}),bands=[],out=[[x1,y1]],prev=y1;
+        obs.forEach(function(o){var last=bands[bands.length-1];if(last&&o.l<=last.r+30){last.r=Math.max(last.r,o.r);last.items.push(o)}else bands.push({l:o.l,r:o.r,items:[o]})});
+        var midK=Math.floor((bands.length-1)/2);e.mid=null;
+        bands.forEach(function(bd,k){var L0=r1(Math.max(x1,bd.l-8)),R0=r1(Math.min(ax,bd.r+8)),auto=y1+(y2-y1)*((L0+R0)/2-x1)/(ax-x1),want=auto+v;
+          var occ=bd.items.map(function(o){return [o.t-M,o.b+M]}).sort(function(p,q){return p[0]-q[0]}),free=[],lo=-Infinity,best=null,bc=Infinity;
+          occ.forEach(function(iv){if(iv[0]>=lo)free.push([lo,iv[0]]);lo=Math.max(lo,iv[1])});free.push([lo,Infinity]);
+          var must=bd.l-8<=x1?y1:bd.r+8>=ax?y2:null;            /* a column the line starts or ends inside: stay level there */
+          if(must!==null)best=must;
+          else free.forEach(function(f){var y=Math.min(Math.max(want,f[0]),f[1]),c=Math.abs(y-want)+.4*Math.abs(y-prev);if(c<bc){bc=c;best=y}});
+          best=r1(best);out.push([L0,best],[R0,best]);prev=best;
+          if(k===midK&&must===null){e.mid=mp((L0+R0)/2,best);e.auto=r1(auto)}});
+        out.push([ax,y2]);return out};
+      while(again&&tries++<6){pts=build();again=false;
+        for(var i=1;i<pts.length;i++){var p=pts[i-1],q=pts[i],flat=Math.abs(q[1]-p[1])<.5,dx=seg(p,q,pts.length);
+          for(var k=1;k<=12;k++){var t=k/12,u=1-t,sx=flat?p[0]+(q[0]-p[0])*t:u*u*u*p[0]+3*u*u*t*(p[0]+dx)+3*u*t*t*(q[0]-dx)+t*t*t*q[0],sy=flat?p[1]:u*u*u*p[1]+3*u*u*t*p[1]+3*u*t*t*q[1]+t*t*t*q[1];
+            R.forEach(function(o){if(o.id!==e.a&&o.id!==e.b&&!block[o.id]&&sx>o.l-4&&sx<o.r+4&&sy>o.t-5&&sy<o.b+5){block[o.id]=1;again=true}})}}}
+      d="M"+ms(x1,y1);
+      for(var j=1;j<pts.length;j++){var pp=pts[j-1],qq=pts[j],g=mp(qq[0],qq[1]);
+        if(Math.abs(qq[1]-pp[1])<.5)d+="L"+ms(qq[0],qq[1]);
+        else{var ddx=seg(pp,qq,pts.length);d+="C"+ms(pp[0]+ddx,pp[1])+" "+ms(qq[0]-ddx,qq[1])+" "+ms(qq[0],qq[1])}
+        grow(g[0],g[1])}}
+    else{
+      /* backwards: out the far side, around the outside, and in from the near side. Normally over the top; when the handle
+         was dragged past the nodes, around the other way. */
+      var topLane=Math.min(A.t,B.t)-22,botLane=Math.max(A.b,B.b)+22,sd=topLane+v>(Math.min(A.t,B.t)+Math.max(A.b,B.b))/2?1:-1,ck=sp+sd;cnt[ck]=cnt[ck]||0;
+      var lane=sd<0?topLane-12*cnt[ck]++:botLane+12*cnt[ck]++,xr=x1+26,xl=ax-26,moved=true,guard=0;
+      while(moved&&guard++<40){moved=false;
+        R.forEach(function(o){
+          if(o.r>xl-2&&o.l<xr+2&&lane>o.t-M&&lane<o.b+M){lane=sd<0?o.t-22:o.b+22;moved=true}                              /* a node on the lane: go further out */
+          /* a node on the way out to the lane: turn before it if there is room, otherwise go past it (never along a row it sits on) */
+          if(o.id!==e.a&&o.l-6<xr&&o.r+6>xr&&Math.max(lane,y1)>o.t-2&&Math.min(lane,y1)<o.b+2){
+            if(o.l-x1>=16&&(x1+o.l)/2<xr){xr=(x1+o.l)/2;moved=true}else if(!(y1>o.t-2&&y1<o.b+2)&&o.r+26>xr){xr=o.r+26;moved=true}}
+          if(o.id!==e.b&&o.l-6<xl&&o.r+6>xl&&Math.max(lane,y2)>o.t-2&&Math.min(lane,y2)<o.b+2){
+            if(ax-o.r>=16&&(ax+o.r)/2>xl){xl=(ax+o.r)/2;moved=true}else if(!(y2>o.t-2&&y2<o.b+2)&&o.l-26<xl){xl=o.l-26;moved=true}}})}
+      pts=[[x1,y1],[xr,y1],[xr,lane],[xl,lane],[xl,y2],[ax,y2]].map(function(q){return mp(q[0],q[1])});d=roundPoly(pts,14);
+      e.mid=mp((xl+xr)/2,lane);e.auto=r1(topLane);pts.forEach(function(q){grow(q[0]-2,q[1]-2);grow(q[0]+2,q[1]+2)})}
+    e.d=d;e.arrow="M"+ms(x2,y2)+"L"+ms(x2-a,y2-a*.56)+"L"+ms(x2-a,y2+a*.56)+"Z"});
+  if(!ids.length)b={x0:0,y0:0,x1:0,y1:0};
+  return b}
+
+/* ---------- drawing ---------- */
+function worldSVG(c,Lx,live){var s="";
+  var many=live&&selIds().length>1,fade=Lx.fade||{};
+  Lx.edges.forEach(function(e){var on=live&&(sel.e===e.id||(many&&sel.n[e.a]&&sel.n[e.b])),col=EDGECOLS[e.c]||EDGECOLS.grey,w=e.w||1.5;
+    var op=Math.min(fade[e.a]===undefined?1:fade[e.a],fade[e.b]===undefined?1:fade[e.b]);
+    s+='<g'+(op<1?' opacity="'+op+'"':"")+'>';
+    if(on)s+='<path d="'+e.d+'" fill="none" stroke="'+ACCENT+'" stroke-opacity=".25" stroke-width="'+(w+7)+'" stroke-linecap="round"/>';   /* a selected line keeps its own colour and gets a glow */
+    s+='<path d="'+e.d+'" fill="none" stroke="'+col+'" stroke-width="'+w+'" stroke-linecap="round"/><path d="'+e.arrow+'" fill="'+col+'"/></g>';
+    if(live)s+='<path class="hit" data-edge="'+e.id+'" d="'+e.d+'" fill="none" stroke="transparent" stroke-width="16"/>'});
+  c.nodes.forEach(function(n){var p=Lx.pos[n.id],col=COLORS[n.c]||COLORS.grey,on=live&&sel.n[n.id],cx=r1(p.x+p.w/2),top=p.cy-p.h/2;
+    s+='<g'+(live?' class="node'+(on?" on":"")+(Lx.lifted[n.id]?" lift":"")+'" data-id="'+n.id+'"'+(fade[n.id]!==undefined?' opacity="'+fade[n.id]+'"':""):"")+'><path d="'+shapePath(p,n.s)+'" fill="'+col[0]+'" stroke="'+(on?ACCENT:col[1])+'" stroke-width="'+(on?2.5:1.5)+'" stroke-linejoin="round"/>';
+    if(!(live&&editing===n.id)){var lines=n.t?p.lines:(live?["Node"]:[]);
+      s+='<text text-anchor="middle" font-family="'+FAMILY+'" font-size="'+p.f+'" font-weight="'+(n.b?700:500)+'"'+(n.i?' font-style="italic"':"")+' fill="'+(n.t?INK:MUTED)+'"'+(n.t?"":' opacity=".5"')+'>';
+      lines.forEach(function(l,i){s+='<tspan x="'+cx+'" y="'+r1(top+PADY+i*p.lh+.75*p.lh)+'">'+esc(l)+'</tspan>'});s+='</text>'}
+    if(live&&n.todo){var dn=n.todo.filter(function(q){return q.d}).length,all=dn===n.todo.length;   /* to-dos: a small "2/5" tag on the corner, filled when all are done */
+      s+='<g class="badge"><rect x="'+r1(p.x+p.w-30)+'" y="'+r1(top-8)+'" width="34" height="16" rx="8" fill="'+(all?ACCENT:"#fff")+'" stroke="'+ACCENT+'" stroke-width="1.2"/><text x="'+r1(p.x+p.w-13)+'" y="'+r1(top+3.6)+'" text-anchor="middle" font-family="'+FAMILY+'" font-size="10" font-weight="600" fill="'+(all?"#fff":ACCENT)+'">'+dn+"/"+n.todo.length+'</text></g>'}
+    else if(live&&(n.note||n.figs))s+='<circle cx="'+(p.x+p.w-(n.s==="hex"?17:n.s==="pill"?13:9))+'" cy="'+r1(top+9)+'" r="3.2" fill="'+ACCENT+'"><title>Has notes</title></circle>';
+    if(live){var px=p.port[0],py=p.port[1];s+='<g class="port" data-link="'+n.id+'"><circle class="ph" cx="'+px+'" cy="'+py+'" r="10"/><circle class="pd" cx="'+px+'" cy="'+py+'" r="4"/></g>'}
+    s+='</g>'});
+  if(live&&sel.e)Lx.edges.forEach(function(e){if(e.id===sel.e&&e.mid)s+='<circle class="via'+(e.sp==="d"?" vx":"")+'" data-via="'+e.id+'" cx="'+e.mid[0]+'" cy="'+e.mid[1]+'" r="6"/>'});
+  return s}
+
+/* ---------- state ---------- */
+var charts={},cur=null,L=null,sel={n:{},e:null},view={x:60,y:80,z:1},editing=null,fresh=null,freshFrom=null,lift=null;
+function chart(){return charts[cur]}
+function find(id){var ns=chart().nodes;for(var i=0;i<ns.length;i++)if(ns[i].id===id)return ns[i];return null}
+function selIds(){return Object.keys(sel.n)}
+function one(){var s=selIds();return s.length===1&&!sel.e?s[0]:null}
+function cleanSel(){selIds().forEach(function(id){if(!find(id))delete sel.n[id]});if(sel.e&&!chart().edges.some(function(e){return e.id===sel.e}))sel.e=null}
+/* Drawing. After a change the nodes glide from where they were to their new place instead of jumping,
+   and a new node slides out of its parent while it fades in. Typing and dragging are drawn at once. */
+var shown=null,D=null,anim=0,animFrom=null,animBorn=null,animT0=0,DUR=260;
+function ease(t){return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2}   /* slow start, slow end */
+function draw(Lx){var c=chart();$("world").innerHTML=worldSVG(c,Lx,true)+'<path id="temp"/><rect id="marq" width="0" height="0"/>';
+  shown={};c.nodes.forEach(function(n){var p=Lx.pos[n.id];shown[n.id]={x:p.x,cy:p.cy}});D=Lx.pos;placeEditor()}
+function frame(now){var t=Math.min(1,(now-animT0)/DUR),k=ease(t),P={},fade={};
+  if(t>=1||!chart()){anim=0;if(chart())draw(L);return}
+  chart().nodes.forEach(function(n){var p=L.pos[n.id],f=animFrom[n.id]||animBorn[n.id]||p,q={};for(var key in p)q[key]=p[key];
+    q.x=f.x+(p.x-f.x)*k;q.cy=f.cy+(p.cy-f.cy)*k;setPort(q);P[n.id]=q;if(animBorn[n.id])fade[n.id]=Math.round(Math.min(1,t*2)*100)/100});
+  var E=L.edges.map(function(e){return {id:e.id,a:e.a,b:e.b,back:e.back,c:e.c,w:e.w,v:e.v,born:!!animBorn[e.b]&&!e.back}});route(L,P,E);
+  draw({pos:P,edges:E,lifted:L.lifted,fade:fade});anim=requestAnimationFrame(frame)}
+function render(glide){var c=chart();if(!c)return;cleanSel();L=layout(c);
+  if(lift||REDUCED||!shown){cancelAnimationFrame(anim);anim=0;draw(L)}
+  else if(glide){cancelAnimationFrame(anim);animFrom=shown;animBorn={};animT0=performance.now();var differs=false;
+    c.nodes.forEach(function(n){var p=L.pos[n.id],f=animFrom[n.id];
+      if(!f){differs=true;var par=L.prim[n.id],pf=par&&animFrom[par];var pp=par&&L.pos[par];   /* a new node starts right beside its parent, on the side the flow goes */
+        animBorn[n.id]=!pf?{x:p.x,cy:p.cy}:p.dir==="d"?{x:pf.x+pp.w/2-p.w/2,cy:pf.cy+pp.h/2+36+p.h/2}:p.dir==="l"?{x:pf.x-36-p.w,cy:pf.cy}:{x:pf.x+pp.w+36,cy:pf.cy}}
+      else if(Math.abs(f.x-p.x)>.5||Math.abs(f.cy-p.cy)>.5)differs=true});
+    if(differs)frame(animT0);else{anim=0;draw(L)}}
+  else if(!anim)draw(L);          /* a glide that is already running simply carries on towards the new picture */
+  $("empty").hidden=c.nodes.length>0;syncBar();syncNotes();applyView();
+  $("bundo").disabled=!(hist[cur]&&hist[cur].length);$("bredo").disabled=!(redo[cur]&&redo[cur].length);
+  if(document.activeElement!==$("title"))$("title").value=c.name;document.title=c.name+" · Flowboxer"}
+var viewTimer=0;
+function applyView(){var st=$("stage"),z=view.z;
+  $("world").setAttribute("transform","translate("+r1(view.x)+" "+r1(view.y)+") scale("+z+")");
+  st.style.backgroundSize=(24*z)+"px "+(24*z)+"px";st.style.backgroundPosition=view.x+"px "+view.y+"px";
+  $("zpct").textContent=Math.round(z*100)+"%";placeEditor();
+  clearTimeout(viewTimer);viewTimer=setTimeout(function(){if(cur)ls("fb:view:"+cur,view)},400)}
+function zoomAt(px,py,nz){cancelAnimationFrame(viewAnim);nz=Math.min(2.5,Math.max(.2,nz));var k=nz/view.z;view.x=px-(px-view.x)*k;view.y=py-(py-view.y)*k;view.z=nz;applyView()}
+function fit(){cancelAnimationFrame(viewAnim);var st=$("stage"),W=st.clientWidth,H=st.clientHeight,b=L.bounds,bw=Math.max(1,b.x1-b.x0),bh=Math.max(1,b.y1-b.y0);
+  var z=Math.max(.2,Math.min(1,(W-96)/bw,(H-170)/bh));view={z:z,x:(W-(b.x0+b.x1)*z)/2,y:(H-(b.y0+b.y1)*z)/2+8};applyView()}
+function reveal(id){var p=L&&L.pos[id],st=$("stage");if(!p)return;var z=view.z,l=view.x+p.x*z,t=view.y+(p.cy-p.h/2)*z,r=l+p.w*z,b=t+p.h*z,W=st.clientWidth,H=st.clientHeight,dx=0,dy=0;
+  var np=$("notes");if(!np.hidden&&window.innerWidth>760&&!np.classList.contains("big"))W-=np.offsetWidth+14;
+  if(r>W-50)dx=W-50-r;if(l+dx<30)dx=30-l;if(b>H-70)dy=H-70-b;if(t+dy<70)dy=70-t;
+  if(dx||dy)glideView(view.x+dx,view.y+dy)}
+var viewAnim=0;
+function glideView(tx,ty){cancelAnimationFrame(viewAnim);viewAnim=0;if(REDUCED){view.x=tx;view.y=ty;applyView();return}
+  var x0=view.x,y0=view.y,t0=performance.now();
+  (function step(now){var t=Math.min(1,(now-t0)/DUR),k=ease(t);view.x=x0+(tx-x0)*k;view.y=y0+(ty-y0)*k;applyView();viewAnim=t<1?requestAnimationFrame(step):0})(t0)}
+function select(id){sel={n:{},e:null};if(id)sel.n[id]=1;render();if(id)reveal(id)}
+function selEdges(){var ids=selIds();if(sel.e)return [sel.e];if(ids.length<2)return [];
+  return chart().edges.filter(function(e){return sel.n[e.a]&&sel.n[e.b]}).map(function(e){return e.id})}
+function syncBar(){var ids=selIds(),id=one(),n=id&&find(id),first=ids.length&&find(ids[0]),es=selEdges(),e0=null;
+  if(es.length)chart().edges.forEach(function(e){if(e.id===es[0])e0=e});
+  $("selbar").hidden=!(ids.length||sel.e);$("gnode").hidden=$("gtext").hidden=!ids.length;$("gone").hidden=!id;
+  $("gedge").hidden=!es.length;$("gins").hidden=!sel.e;$("eauto").hidden=!(sel.e&&e0&&e0.v);$("esep").hidden=!ids.length;
+  [].forEach.call(document.querySelectorAll("#swatches .sw"),function(b){b.setAttribute("aria-pressed",n&&(n.c||"grey")===b.getAttribute("data-c")?"true":"false")});
+  [].forEach.call(document.querySelectorAll(".shp"),function(b){b.setAttribute("aria-pressed",n&&(n.s||"round")===b.getAttribute("data-s")?"true":"false")});
+  [].forEach.call(document.querySelectorAll("#eswatches .sw"),function(b){b.setAttribute("aria-pressed",e0&&(e0.c||"grey")===b.getAttribute("data-c")?"true":"false")});
+  $("bbold").setAttribute("aria-pressed",first&&first.b?"true":"false");$("bital").setAttribute("aria-pressed",first&&first.i?"true":"false");
+  if(document.activeElement!==$("fsize"))$("fsize").value=first?(first.f||15):"";
+  if(document.activeElement!==$("ewidth"))$("ewidth").value=e0?(e0.w||1.5):""}
+/* notes: shown for the one selected node; typing there is saved like any other change */
+var notesOn=true,noteFor=null;try{notesOn=localStorage.getItem("fb:notes")!=="off";if(localStorage.getItem("fb:notesbig")==="on")$("notes").classList.add("big")}catch(e){}
+function syncNotes(){var id=one(),n=id&&find(id),box=$("notes"),ta=$("ntext"),big=box.classList.contains("big");
+  box.hidden=!(notesOn&&n);$("wrap").classList.toggle("withnotes",!box.hidden&&!big);$("wrap").classList.toggle("notesbig",!box.hidden&&big);$("bnotes").setAttribute("aria-pressed",notesOn?"true":"false");
+  $("nexp").textContent=big?"Shrink":"Expand";$("nexp").setAttribute("aria-pressed",big?"true":"false");
+  if(!n){noteFor=null;todoSig=figSig="";return}
+  $("ntitle").textContent=n.t.replace(/\n/g," ")||"Node";
+  if(noteFor!==id||document.activeElement!==ta)ta.value=n.note||"";noteFor=id;
+  ta.style.height="auto";ta.style.height=Math.max(110,ta.scrollHeight)+"px";
+  var td=n.todo||[],fg=n.figs||[],ts=id+"|"+td.length,fs=id+"|"+fg.map(function(q){return q.id}).join(",");
+  if(ts!==todoSig){todoSig=ts;drawTodos(id,td)}
+  [].forEach.call($("todos").children,function(li,i){var q=td[i]||{},cb=li.querySelector("input[type=checkbox]"),ti=li.querySelector(".ti");
+    li.className=q.d?"done":"";cb.checked=!!q.d;if(document.activeElement!==ti)ti.value=q.t||""});
+  if(fs!==figSig){figSig=fs;drawFigs(id,fg)}
+  var words=(n.note||"").trim().split(/\s+/).filter(Boolean).length,dn=td.filter(function(q){return q.d}).length,bits=[];
+  $("tcount").textContent=td.length?dn+" of "+td.length+" done":"";$("fcount").textContent=fg.length?String(fg.length):"";
+  if(words)bits.push(words+(words===1?" word":" words"));if(td.length)bits.push(dn+"/"+td.length+" done");if(fg.length)bits.push(fg.length+(fg.length===1?" figure":" figures"));
+  $("ncount").textContent=bits.length?bits.join(" · "):"No notes yet"}
+/* the small to-do list of a node. Enter adds the next line, Backspace on an empty line removes it. */
+var todoSig="",figSig="";
+function todoEdit(id,fn,tag){change(function(){var n=find(id);if(!n)return;var a=n.todo||(n.todo=[]);fn(a);if(!a.length)delete n.todo},tag)}
+function focusTodo(i){var t=document.querySelectorAll("#todos .ti")[i];if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length)}}
+function drawTodos(id,td){var ul=$("todos");ul.textContent="";td.forEach(function(q,i){
+  var cb=h("input",{type:"checkbox","aria-label":"Done"}),ti=h("input",{type:"text",class:"ti",placeholder:"To do",maxlength:"300","aria-label":"To-do "+(i+1)});
+  cb.addEventListener("change",function(){todoEdit(id,function(a){if(a[i]){if(cb.checked)a[i].d=1;else delete a[i].d}},"todo!")});
+  ti.addEventListener("input",function(){var v=ti.value;todoEdit(id,function(a){if(a[i])a[i].t=v},"todo:"+id+":"+i)});
+  ti.addEventListener("keydown",function(e){e.stopPropagation();
+    if(e.key==="Enter"&&!e.isComposing){e.preventDefault();todoEdit(id,function(a){a.splice(i+1,0,{t:""})},"todo!");focusTodo(i+1)}
+    else if(e.key==="Backspace"&&!ti.value){e.preventDefault();todoEdit(id,function(a){a.splice(i,1)},"todo!");focusTodo(Math.max(0,i-1))}
+    else if(e.key==="ArrowDown")focusTodo(i+1);else if(e.key==="ArrowUp")focusTodo(i-1);else if(e.key==="Escape")ti.blur()});
+  ul.appendChild(h("li",{},[cb,ti,h("button",{type:"button",class:"tx",title:"Remove this to-do","aria-label":"Remove to-do "+(i+1),text:"\u00d7",onclick:function(){todoEdit(id,function(a){a.splice(i,1)},"todo!")}})]))})}
+$("tadd").onclick=function(){var id=noteFor;if(!id)return;todoEdit(id,function(a){a.push({t:""})},"todo!");focusTodo(document.querySelectorAll("#todos .ti").length-1)};
+
+/* ---------- figures: pictures in a node's notes. The flow only keeps a short id for each picture; the picture itself is kept apart
+   (in this browser's own database and, with an account, as its own row in Supabase), so flows stay small and quick to save. ---------- */
+var IMG={},idbP=null,imgq={};
+function idb(){if(!idbP)idbP=new Promise(function(res){try{var rq=indexedDB.open("flowboxer",1);rq.onupgradeneeded=function(){rq.result.createObjectStore("img")};rq.onsuccess=function(){res(rq.result)};rq.onerror=function(){res(null)}}catch(e){res(null)}});return idbP}
+function idbGet(k){return idb().then(function(db){if(!db)return null;return new Promise(function(res){try{var rq=db.transaction("img").objectStore("img").get(k);rq.onsuccess=function(){res(rq.result||null)};rq.onerror=function(){res(null)}}catch(e){res(null)}})})}
+function idbSet(k,v){return idb().then(function(db){if(!db)return;return new Promise(function(res){try{var tx=db.transaction("img","readwrite");tx.objectStore("img").put(v,k);tx.oncomplete=function(){res()};tx.onerror=tx.onabort=function(){res()}}catch(e){res()}})})}
+function imgUp(id){var src=IMG[id];if(!remote||!src)return;imgq[id]=1;ls("fb:imgq",imgq);pending++;status();
+  remote.sb.from("flow_docs").upsert({user_id:remote.uid,key:"img:"+id,data:{src:src},updated_at:new Date().toISOString()},{onConflict:"user_id,key"})
+    .then(function(r){if(r.error)throw r.error;delete imgq[id];ls("fb:imgq",imgq)}).catch(function(e){failed=true;tableHint(e);console.error("Picture not saved",e)})
+    .then(function(){pending=Math.max(0,pending-1);status()})}
+function imgPut(id,src){IMG[id]=src;imgUp(id);return idbSet(PFX+id,src)}
+function imgGet(id){if(IMG[id])return Promise.resolve(IMG[id]);
+  return idbGet(PFX+id).then(function(v){if(v){IMG[id]=v;return v}
+    if(!remote)return null;
+    return remote.sb.from("flow_docs").select("data").eq("key","img:"+id).then(function(r){var src=r&&r.data&&r.data[0]&&r.data[0].data&&r.data[0].data.src;if(src){IMG[id]=src;idbSet(PFX+id,src)}return src||null},function(){return null})})}
+/* a pasted picture is made no larger than 1500 points on its long side and stored compactly */
+function shrink(blob){return new Promise(function(res,rej){var url=URL.createObjectURL(blob),im=new Image();
+  im.onload=function(){var k=Math.min(1,1500/Math.max(im.naturalWidth,im.naturalHeight,1)),w=Math.max(1,Math.round(im.naturalWidth*k)),hh=Math.max(1,Math.round(im.naturalHeight*k));
+    var cv=document.createElement("canvas");cv.width=w;cv.height=hh;var g=cv.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,w,hh);g.drawImage(im,0,0,w,hh);URL.revokeObjectURL(url);
+    var src=cv.toDataURL("image/webp",.88);if(src.indexOf("data:image/webp")!==0)src=cv.toDataURL("image/jpeg",.88);
+    if(src.length>1400000)src=cv.toDataURL("image/jpeg",.7);
+    res({src:src,w:w,h:hh})};
+  im.onerror=function(){URL.revokeObjectURL(url);rej()};im.src=url})}
+function addFigure(id,blob){shrink(blob).then(function(r){if(!find(id))return;var fid=uid()+uid();imgPut(fid,r.src);notesOn=true;
+  change(function(){var n=find(id);(n.figs||(n.figs=[])).push({id:fid,w:r.w,h:r.h})},"fig!");toast("Figure added")},function(){toast("That picture could not be read")})}
+function drawFigs(id,fg){var box=$("figs");box.textContent="";fg.forEach(function(f,i){var im=h("img",{alt:"Figure "+(i+1)});
+  imgGet(f.id).then(function(src){if(src)im.src=src;else im.alt="This picture is not on this device"});
+  box.appendChild(h("div",{class:"fig",title:"Click to see it large",onclick:function(){if(im.getAttribute("src")){$("lb").querySelector("img").src=im.src;$("lb").hidden=false}}},
+    [im,h("button",{type:"button",title:"Remove this figure","aria-label":"Remove figure "+(i+1),text:"\u00d7",onclick:function(e){e.stopPropagation();
+      change(function(){var n=find(id);if(!n||!n.figs)return;n.figs=n.figs.filter(function(q){return q.id!==f.id});if(!n.figs.length)delete n.figs},"fig!")}})]))})}
+$("lb").onclick=function(){this.hidden=true};
+$("fadd").onclick=function(){$("ffile").click()};
+$("ffile").onchange=function(){var id=noteFor;[].forEach.call(this.files,function(f){if(id)addFigure(id,f)});this.value=""};
+(function(nb){nb.addEventListener("dragover",function(e){e.preventDefault();nb.classList.add("drop")});
+  nb.addEventListener("dragleave",function(){nb.classList.remove("drop")});
+  nb.addEventListener("drop",function(e){e.preventDefault();nb.classList.remove("drop");var id=noteFor;[].forEach.call(e.dataTransfer.files||[],function(f){if(id&&/^image\//.test(f.type))addFigure(id,f)})})})($("notes"));
+/* Ctrl/Cmd+V with a picture on the clipboard: it goes into the notes of the selected node */
+document.addEventListener("paste",function(e){if($("app").hidden)return;var items=(e.clipboardData&&e.clipboardData.items)||[],files=[];
+  for(var i=0;i<items.length;i++)if(items[i].kind==="file"&&/^image\//.test(items[i].type)){var f=items[i].getAsFile();if(f)files.push(f)}
+  if(!files.length)return;                       /* ordinary text: left to the field you are typing in */
+  e.preventDefault();var id=noteFor||one();if(!id||!find(id)){toast("Select a node first, then paste the picture");return}
+  files.forEach(function(f){addFigure(id,f)})});
+function figIds(c){var out=[];c.nodes.forEach(function(n){(n.figs||[]).forEach(function(f){out.push(f.id)})});return out}
+function withImages(ids){var out={};return Promise.all(ids.map(function(id){return imgGet(id).then(function(src){if(src)out[id]=src})})).then(function(){return out})}
+function takeImages(im){var jobs=[];Object.keys(im||{}).forEach(function(id){if(typeof im[id]==="string"&&/^data:image\//.test(im[id]))jobs.push(imgPut(id,im[id]))});return Promise.all(jobs)}
+$("ntext").addEventListener("input",function(){var v=this.value,id=noteFor;if(!id||!find(id))return;change(function(){var n=find(id);if(v)n.note=v;else delete n.note},"note:"+id)});
+$("bnotes").onclick=function(){notesOn=!notesOn;try{localStorage.setItem("fb:notes",notesOn?"on":"off")}catch(e){}render()};
+$("nclose").onclick=function(){notesOn=false;try{localStorage.setItem("fb:notes","off")}catch(e){}render()};
+$("nexp").onclick=function(){var big=$("notes").classList.toggle("big");try{localStorage.setItem("fb:notesbig",big?"on":"off")}catch(e){}render();$("ntext").focus()};
+var toastTimer=0;
+function toast(t){var old=document.querySelector(".toast");if(old)old.remove();var e=h("div",{class:"toast",role:"status",text:t});document.body.appendChild(e);
+  clearTimeout(toastTimer);toastTimer=setTimeout(function(){e.remove()},2200)}
+
+/* ---------- changes, undo and redo. Every change keeps what the flow looked like just before it; a burst of typing counts as one step. ---------- */
+var hist={},redo={},last={tag:"",cur:null,t:0};
+function change(fn,tag){var c=chart(),hs=hist[cur]||(hist[cur]=[]),now=Date.now();
+  /* a burst of typing counts as one step to undo; a tag ending in "!" is always a step of its own */
+  if(!(tag&&tag.slice(-1)!=="!"&&last.tag===tag&&last.cur===cur&&now-last.t<1500)){hs.push(JSON.stringify(c));if(hs.length>100)hs.shift()}
+  last={tag:tag||"",cur:cur,t:now};redo[cur]=[];
+  fn(c);c.updated=now;delete c.ex;var c2=normChart(c,cur);settle(c2);charts[cur]=c2;persist(cur);render(!/^(type|note|name|size|line|todo|fig)/.test(tag||""))}
+/* fix every parentless node where it stands now */
+function pinRoots(c,Lx){c.nodes.forEach(function(n){var p=Lx.pos[n.id];if(p&&Lx.prim[n.id]===null&&typeof n.x!=="number"){n.x=r1(p.x);n.y=r1(p.cy)}})}
+/* after a change: a node that just lost its parent stays where it was (L is the layout still on screen),
+   and a node that has a parent needs no place of its own */
+function settle(c){var L2=layout(c),freed=false;
+  if(L)L2.roots.forEach(function(r){if(L.pos[r]&&L.prim[r]!==null&&L.prim[r]!==undefined)freed=true});
+  if(freed)c.nodes.forEach(function(n){var p=L.pos[n.id];if(p&&L2.prim[n.id]===null&&typeof n.x!=="number"){n.x=r1(p.x);n.y=r1(p.cy)}});
+  c.nodes.forEach(function(n){if(L2.prim[n.id]!==null){delete n.x;delete n.y}});
+  /* brainstorm: a branch remembers the side it is on, so adding or removing others never makes it jump across */
+  if(L2.mode==="mind")c.nodes.forEach(function(n){var pr=L2.prim[n.id];if(pr!==null&&L2.prim[pr]===null)n.side=L2.side[n.id];else delete n.side})}
+function restore(from,to,word){commitEdit();var a=from[cur]||[];if(!a.length){toast("Nothing to "+word);return}
+  (to[cur]||(to[cur]=[])).push(JSON.stringify(chart()));var c=normChart(JSON.parse(a.pop()),cur);c.updated=Date.now();delete c.ex;charts[cur]=c;last.tag="";persist(cur);render(true)}
+function undo(){restore(hist,redo,"undo")}
+function redoIt(){restore(redo,hist,"redo")}
+
+/* ---------- writing in a node ---------- */
+function placeEditor(){if(!editing||!L)return;var p=(D&&D[editing])||L.pos[editing],ta=$("editor"),z=view.z;if(!p)return;
+  ta.style.left=(view.x+p.x*z)+"px";ta.style.top=(view.y+(p.cy-p.h/2)*z)+"px";ta.style.width=(p.w*z)+"px";ta.style.height=(p.h*z)+"px";
+  var n=find(editing);ta.style.font=(n.i?"italic ":"")+(n.b?"700 ":"500 ")+(p.f*z)+"px/"+(p.lh*z)+"px "+FAMILY;ta.style.padding=(PADY*z)+"px 0"}
+function startEdit(id){if(editing&&editing!==id)commitEdit();if(!find(id))return;
+  sel={n:{},e:null};sel.n[id]=1;editing=id;var ta=$("editor");ta.hidden=false;ta.value=find(id).t;render();reveal(id);
+  ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)}
+/* discard=true (Escape or clicking away): a node that was only just added and never written in is taken away again */
+function commitEdit(discard){if(!editing)return;var id=editing,n=find(id);editing=null;$("editor").hidden=true;
+  if(discard&&n&&!n.t&&fresh===id&&hist[cur]&&hist[cur].length){charts[cur]=normChart(JSON.parse(hist[cur].pop()),cur);last.tag="";persist(cur);
+    sel={n:{},e:null};(freshFrom||[]).forEach(function(f){if(find(f))sel.n[f]=1})}
+  fresh=null;freshFrom=null;render()}
+$("editor").addEventListener("input",function(){if(!editing)return;var v=this.value,id=editing;if(v)fresh=null;
+  change(function(){find(id).t=v},"type:"+id)});
+$("editor").addEventListener("blur",function(){var ta=this;setTimeout(function(){if(editing&&document.activeElement!==ta)commitEdit(true)},0)});
+
+/* ---------- building the flow ---------- */
+function added(n,from){fresh=n.id;freshFrom=from?[].concat(from):null;startEdit(n.id)}
+/* Tab with several nodes selected: one new node that all of them lead into */
+function addJoin(ids){ids=ids.filter(find).sort(function(a,b){return L.pos[a].cy-L.pos[b].cy});if(!ids.length)return;var n={id:uid(),t:"",c:find(ids[0]).c};
+  change(function(c){c.nodes.push(n);ids.forEach(function(a){c.edges.push({id:uid(),a:a,b:n.id})})});added(n,ids)}
+function addBelow(){var ids=selIds();if(!ids.length||sel.e)return false;commitEdit();if(ids.length===1)addChild(ids[0]);else addJoin(ids);return true}
+function toggle(key){var ids=selIds();if(!ids.length)return;var on=!find(ids[0])[key];change(function(c){c.nodes.forEach(function(n){if(sel.n[n.id]){if(on)n[key]=1;else delete n[key]}})})}
+function setSize(fn,tag){if(!selIds().length)return;change(function(c){c.nodes.forEach(function(n){if(sel.n[n.id])n.f=Math.min(72,Math.max(8,Math.round(fn(n.f||15))))})},tag)}
+function resize(dir){setSize(function(f){return f+2*dir})}
+function setEdge(key,fn,tag){var es={};selEdges().forEach(function(i){es[i]=1});if(!Object.keys(es).length)return;
+  change(function(c){c.edges.forEach(function(e){if(es[e.id])e[key]=fn(e[key])})},tag)}
+function anyPinned(){return chart().nodes.some(function(n){return typeof n.x==="number"})}
+function newNode(at){var n={id:uid(),t:""};commitEdit();
+  if(at){n.x=r1(at.x-MINW/2);n.y=r1(at.y)}                                               /* double click: right there */
+  else if(anyPinned()&&chart().nodes.length){n.x=r1(L.bounds.x0);n.y=r1(L.bounds.y1+ROOTGAP+20)}  /* otherwise under everything */
+  change(function(c){c.nodes.push(n)});added(n,null)}
+function addChild(pid){var src=find(pid);if(!src)return;var n={id:uid(),t:"",c:src.c};
+  change(function(c){c.nodes.push(n);c.edges.push({id:uid(),a:pid,b:n.id})});added(n,pid)}
+function addSibling(id){var src=find(id);if(!src)return;var n={id:uid(),t:"",c:src.c,s:src.s},par=L.prim[id];
+  change(function(c){
+    if(par){var i=-1;c.edges.forEach(function(e,k){if(e.a===par&&e.b===id)i=k});c.nodes.push(n);c.edges.splice(i+1,0,{id:uid(),a:par,b:n.id})}
+    else{var j=-1;c.nodes.forEach(function(x,k){if(x.id===id)j=k});
+      if(typeof src.x==="number"){var bot=-Infinity,rt=-Infinity;Object.keys(L.pos).forEach(function(k){if(L.treeOf[k]===id){bot=Math.max(bot,L.pos[k].cy+L.pos[k].h/2);rt=Math.max(rt,L.pos[k].x+L.pos[k].w)}});
+        if(L.flip){n.x=r1(rt+40);n.y=src.y}else{n.x=src.x;n.y=r1(bot+ROOTGAP+20)}}
+      c.nodes.splice(j+1,0,n)}});added(n,id)}
+/* a node put into a connector: both halves keep the colour and thickness of the line it was put into */
+function insertOnEdge(eid){var n={id:uid(),t:""};
+  change(function(c){var i=-1;c.edges.forEach(function(e,k){if(e.id===eid)i=k});if(i<0)return;var e=c.edges[i];
+    c.nodes.push(n);c.edges.splice(i,1,{id:uid(),a:e.a,b:n.id,c:e.c,w:e.w});c.edges.push({id:uid(),a:n.id,b:e.b,c:e.c,w:e.w})});if(find(n.id))added(n,null)}
+function connect(a,b){if(a===b||!find(a)||!find(b))return;
+  if(chart().edges.some(function(e){return e.a===a&&e.b===b})){toast("Those two are already connected");return}
+  change(function(c){c.edges.push({id:uid(),a:a,b:b})});select(b)}
+/* Delete removes the selection and joins its parents to its children, so the flow stays whole.
+   Shift+Delete also removes everything that only hangs under it. */
+function del(deep){commitEdit();var ids=selIds();
+  if(sel.e&&!ids.length){var eid=sel.e;sel.e=null;change(function(c){c.edges=c.edges.filter(function(e){return e.id!==eid})});return}
+  if(!ids.length)return;var next=L.prim[ids[0]],back={};L.edges.forEach(function(e){if(e.back)back[e.id]=1});
+  change(function(c){var gone={};ids.forEach(function(i){gone[i]=1});
+    if(deep){var grew=true;while(grew){grew=false;c.nodes.forEach(function(n){if(gone[n.id])return;
+      var inc=c.edges.filter(function(e){return e.b===n.id&&!back[e.id]});
+      if(inc.length&&inc.every(function(e){return gone[e.a]})){gone[n.id]=1;grew=true}})}}
+    else ids.forEach(function(id){var outs=c.edges.filter(function(e){return e.a===id&&!gone[e.b]}).map(function(e){return e.b}),res=[];
+      c.edges.forEach(function(e){if(e.b===id&&!gone[e.a])outs.forEach(function(t){if(t!==e.a)res.push({id:uid(),a:e.a,b:t,c:e.c,w:e.w})});else res.push(e)});c.edges=res});
+    c.nodes=c.nodes.filter(function(n){return !gone[n.id]});c.edges=c.edges.filter(function(e){return !gone[e.a]&&!gone[e.b]})});
+  select(next&&find(next)?next:null)}
+/* dropping a dragged node: on another node = it goes under that node; a node without a parent stays where it is dropped;
+   otherwise it takes its new place among its siblings. Everything under it comes along. */
+function leadsTo(a,b){var adj={},seen={},stack=[a];L.edges.forEach(function(e){if(!e.back)(adj[e.a]||(adj[e.a]=[])).push(e.b)});
+  while(stack.length){var q=stack.pop();if(q===b)return true;if(seen[q])continue;seen[q]=1;(adj[q]||[]).forEach(function(t){stack.push(t)})}return false}
+function nodeAt(w,skip){var ns=chart().nodes;for(var i=ns.length-1;i>=0;i--){var p=L.pos[ns[i].id];
+  if(p&&!skip[ns[i].id]&&w.x>=p.x&&w.x<=p.x+p.w&&w.y>=p.cy-p.h/2&&w.y<=p.cy+p.h/2)return ns[i].id}return null}
+function dropNode(id,T,dx,dy){var par=L.prim[id],base=L.pos[id],L0=L;
+  if(T){if(leadsTo(id,T)){toast("That would make a circle. Hold Alt and drag to draw a loop instead.");render();return}
+    change(function(c){if(par)c.edges=c.edges.filter(function(e){return !(e.a===par&&e.b===id)});
+      if(!c.edges.some(function(e){return e.a===T&&e.b===id}))c.edges.push({id:uid(),a:T,b:id});var n=find(id);delete n.x;delete n.y});reveal(id);return}
+  if(par===null){change(function(c){pinRoots(c,L0);var n=find(id);n.x=r1(base.x+dx);n.y=r1(base.cy+dy);
+    /* never leave it lying on top of another tree: nudge it the shortest way out until nothing overlaps */
+    for(var it=0;it<24;it++){var L2=layout(c),mv=null,G=12;
+      L2.ids.forEach(function(k){if(mv||L2.treeOf[k]!==id)return;var a=L2.pos[k];
+        L2.ids.forEach(function(m){if(mv||L2.treeOf[m]===id)return;var o=L2.pos[m];
+          var ox=Math.min(a.x+a.w,o.x+o.w)-Math.max(a.x,o.x)+G,oy=Math.min(a.cy+a.h/2,o.cy+o.h/2)-Math.max(a.cy-a.h/2,o.cy-o.h/2)+G;
+          if(ox>0&&oy>0)mv=ox<oy?[(a.x+a.w/2<o.x+o.w/2?-ox:ox),0]:[0,(a.cy<o.cy?-oy:oy)]})});
+      if(!mv)break;n.x=r1(n.x+mv[0]);n.y=r1(n.y+mv[1])}});return}
+  /* among its siblings: by height when the flow runs sideways, by left and right when it runs downwards.
+     In a brainstorm a branch of the top node can also be carried over to the other side. */
+  var key=function(q){return L.flip?q.x+q.w/2:q.cy},nk=key(base)+(L.flip?dx:dy),mind=L.mode==="mind"&&L.prim[par]===null,ns=null,sibs=L.kids[par];
+  if(mind){var rp=L.pos[par];ns=base.x+base.w/2+dx<rp.x+rp.w/2?"l":"r"}
+  var same=function(sd){return sibs.filter(function(q){return !mind||L.side[q]===sd})},rest=same(ns).filter(function(q){return q!==id}),mine=same(L.side[id]),before=null;
+  for(var i=0;i<rest.length;i++)if(nk<key(L.pos[rest[i]])){before=rest[i];break}
+  if((!mind||ns===L.side[id])&&before===(mine[mine.indexOf(id)+1]||null)){render();return}
+  change(function(c){var k=-1,j=-1;c.edges.forEach(function(e,q){if(e.a===par&&e.b===id)k=q});var me=c.edges.splice(k,1)[0];
+    if(before)c.edges.forEach(function(e,q){if(e.a===par&&e.b===before)j=q});
+    else if(rest.length)c.edges.forEach(function(e,q){if(e.a===par&&e.b===rest[rest.length-1])j=q+1});
+    else j=k;
+    c.edges.splice(j<0?c.edges.length:j,0,me);if(mind)find(id).side=ns})}
+/* Connect mode, started by a click on a node's dot: a line follows the pointer until you click the node it should go to. Escape or a click on the page ends it. */
+var linking=null;
+function linkHint(){var el=$("linkhint");el.hidden=!linking;stage.classList.toggle("linking",!!linking);
+  if(linking)el.innerHTML=(linking.from?"Now click the node the connector should go to.":"Click the node the connector should start from.")+" &nbsp;<kbd>Esc</kbd> to stop"}
+function startLink(from){commitEdit();linking={from:from&&find(from)?from:null};if(linking.from){sel={n:{},e:null};sel.n[linking.from]=1}render();linkHint()}
+function endLink(){if(!linking)return;linking=null;markTarget(null);var t=$("temp");if(t)t.removeAttribute("d");linkHint()}
+function moveSib(id,dir){var par=L.prim[id],list=par?L.kids[par]:L.roots;
+  if(par&&L.mode==="mind"&&L.prim[par]===null)list=list.filter(function(q){return L.side[q]===L.side[id]});
+  var i=list.indexOf(id),j=i+dir;if(i<0||j<0||j>=list.length)return;var other=list[j];
+  change(function(c){
+    if(par){var ia=-1,ib=-1;c.edges.forEach(function(e,k){if(e.a===par&&e.b===id)ia=k;if(e.a===par&&e.b===other)ib=k});var t=c.edges[ia];c.edges[ia]=c.edges[ib];c.edges[ib]=t}
+    else{var na=-1,nb=-1;c.nodes.forEach(function(x,k){if(x.id===id)na=k;if(x.id===other)nb=k});var u=c.nodes[na];c.nodes[na]=c.nodes[nb];c.nodes[nb]=u}});reveal(id)}
+function setStyle(key,val){var ids=selIds();if(!ids.length)return;change(function(c){c.nodes.forEach(function(n){if(sel.n[n.id])n[key]=val})})}
+/* arrow keys: go to the nearest node in that direction, whichever way the flow runs */
+function nav(k){var id=one();if(!id){var first=chart().nodes[0];if(first)select(first.id);return}
+  var p=L.pos[id],cx=p.x+p.w/2,cy=p.cy,dx=k==="ArrowLeft"?-1:k==="ArrowRight"?1:0,dy=k==="ArrowUp"?-1:k==="ArrowDown"?1:0,best=null,bs=Infinity;
+  chart().nodes.forEach(function(n){if(n.id===id)return;var q=L.pos[n.id],ex=q.x+q.w/2-cx,ey=q.cy-cy,along=ex*dx+ey*dy,perp=Math.abs(ex*dy)+Math.abs(ey*dx);
+    if(along<6)return;var sc=along+2.2*perp;if(sc<bs){bs=sc;best=n.id}});
+  if(best)select(best)}
+
+/* ---------- mouse, touch and keys ---------- */
+var stage=$("stage"),drag=null,lastClick=null,spaceDown=false;
+function hitAt(e,attr){var el=document.elementFromPoint(e.clientX,e.clientY);el=el&&el.closest&&el.closest("["+attr+"]");return el?el.getAttribute(attr):null}
+function world(e){var r=stage.getBoundingClientRect();return {x:(e.clientX-r.left-view.x)/view.z,y:(e.clientY-r.top-view.y)/view.z}}
+/* Dragging on the page draws a box that selects what it touches (with Shift or Cmd/Ctrl it adds to the selection).
+   Hold Space and drag to move the page; the scroll wheel, the trackpad, the middle mouse button and a finger move it too.
+   Drag a node to move or reorder it. Drag a node's dot, or Alt+drag a node, onto another node to draw a connector. */
+stage.addEventListener("pointerdown",function(e){if((e.button!==0&&e.button!==1)||e.target===$("editor"))return;
+  var a=document.activeElement;if(a&&a!==document.body&&a!==$("editor"))a.blur();
+  closeMenus();commitEdit(true);cancelAnimationFrame(viewAnim);
+  var node=hitAt(e,"data-id"),edge=hitAt(e,"data-edge"),port=hitAt(e,"data-link"),via=hitAt(e,"data-via");
+  if(linking&&node&&linking.from&&node!==linking.from&&e.button===0){connect(linking.from,node);endLink();e.preventDefault();return}
+  var type=e.button===1||spaceDown?"pan":via?"via":linking?(node?"link":"pan"):e.shiftKey?"box":node?(e.altKey||port?"link":"move"):e.pointerType==="touch"?"pan":"box";
+  drag={type:type,x:e.clientX,y:e.clientY,vx:view.x,vy:view.y,w0:world(e),moved:false,node:node,edge:edge,port:port,via:via,add:e.shiftKey||e.metaKey||e.ctrlKey};
+  try{stage.setPointerCapture(e.pointerId)}catch(err){}e.preventDefault()});
+function boxOf(d,e){var w=world(e);return {x0:Math.min(d.w0.x,w.x),y0:Math.min(d.w0.y,w.y),x1:Math.max(d.w0.x,w.x),y1:Math.max(d.w0.y,w.y)}}
+function markTarget(id){[].forEach.call(document.querySelectorAll("#world .node.target"),function(g){g.classList.remove("target")});
+  if(id){var g=document.querySelector('#world .node[data-id="'+id+'"]');if(g)g.classList.add("target")}}
+stage.addEventListener("pointermove",function(e){
+  if(!drag){   /* in connect mode a dashed line runs from the chosen node to the pointer */
+    if(linking&&linking.from&&L.pos[linking.from]){var q=L.pos[linking.from],wq=world(e),tq=$("temp"),sq={};sq[linking.from]=1;
+      if(tq)tq.setAttribute("d","M"+q.port[0]+" "+q.port[1]+"L"+r1(wq.x)+" "+r1(wq.y));markTarget(nodeAt(wq,sq))}
+    return}
+  var dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(!drag.moved&&Math.abs(dx)+Math.abs(dy)<5)return;drag.moved=true;
+  if(drag.type==="pan"){stage.classList.add("panning");view.x=drag.vx+dx;view.y=drag.vy+dy;applyView()}
+  else if(drag.type==="link"){var p=L.pos[drag.node],w=world(e),t=$("temp"),sk={};sk[drag.node]=1;
+    if(p&&t)t.setAttribute("d","M"+p.port[0]+" "+p.port[1]+"L"+r1(w.x)+" "+r1(w.y));markTarget(nodeAt(w,sk))}
+  else if(drag.type==="move"){var w2=world(e);lift={id:drag.node,dx:r1(w2.x-drag.w0.x),dy:r1(w2.y-drag.w0.y)};
+    if(!sel.n[drag.node]||selIds().length>1||sel.e){sel={n:{},e:null};sel.n[drag.node]=1}
+    stage.classList.add("panning");render();var over=nodeAt(w2,L.lifted);markTarget(over&&over!==L.prim[drag.node]?over:null)}
+  else if(drag.type==="via"){var ce=null,le=null;chart().edges.forEach(function(x){if(x.id===drag.via)ce=x});L.edges.forEach(function(x){if(x.id===drag.via)le=x});
+    if(ce&&le){if(!drag.snap){drag.snap=true;(hist[cur]||(hist[cur]=[])).push(JSON.stringify(chart()));redo[cur]=[];last.tag=""}
+      var nv=r1((le.sp==="d"?world(e).x:world(e).y)-le.auto);if(Math.abs(nv)<5)delete ce.v;else ce.v=nv;render()}}
+  else if(drag.type==="box"){var b=boxOf(drag,e),m=$("marq");if(m){m.setAttribute("x",b.x0);m.setAttribute("y",b.y0);m.setAttribute("width",b.x1-b.x0);m.setAttribute("height",b.y1-b.y0)}}});
+function endDrag(e){if(!drag)return;var d=drag;drag=null;stage.classList.remove("panning");var t=$("temp");if(t)t.removeAttribute("d");markTarget(null);
+  if(d.type==="via"){if(d.snap){var cv=chart();cv.updated=Date.now();delete cv.ex;charts[cur]=normChart(cv,cur);persist(cur);render()}return}
+  if(d.moved){
+    if(d.type==="link"){var sk={};sk[d.node]=1;var to=nodeAt(world(e),sk);if(to){connect(d.node,to);endLink()}}
+    else if(d.type==="move"){var skip=L.lifted,dx=lift?lift.dx:0,dy=lift?lift.dy:0;lift=null;L=layout(chart());
+      var T=nodeAt(world(e),skip);if(T===L.prim[d.node])T=null;dropNode(d.node,T,dx,dy)}
+    else if(d.type==="box"){var b=boxOf(d,e);if(!d.add)sel={n:{},e:null};sel.e=null;
+      chart().nodes.forEach(function(n){var p=L.pos[n.id];if(p.x<b.x1&&p.x+p.w>b.x0&&p.cy-p.h/2<b.y1&&p.cy+p.h/2>b.y0)sel.n[n.id]=1});render()}
+    return}
+  if(d.port&&!linking){startLink(d.port);return}   /* a click on the dot: the line now follows the pointer until you click the node it should go to */
+  if(linking){if(d.node){linking.from=d.node;sel={n:{},e:null};sel.n[d.node]=1;render();linkHint()}else{endLink();render()}return}
+  /* double click or double tap, counted here because the drawing is rebuilt between the two clicks */
+  var now=Date.now(),key=d.node||d.edge||"",dbl=lastClick&&now-lastClick.t<450&&lastClick.key===key&&Math.abs(e.clientX-lastClick.x)+Math.abs(e.clientY-lastClick.y)<10;
+  lastClick=dbl?null:{t:now,key:key,x:e.clientX,y:e.clientY};
+  if(dbl&&!d.add&&!d.edge){if(d.node)startEdit(d.node);else newNode(world(e));return}
+  if(d.node){if(d.add){sel.e=null;if(sel.n[d.node])delete sel.n[d.node];else sel.n[d.node]=1;render()}else select(d.node)}
+  else if(d.edge){sel={n:{},e:d.edge};render()}
+  else select(null)}
+stage.addEventListener("pointerup",endDrag);
+stage.addEventListener("pointercancel",function(){drag=null;lift=null;stage.classList.remove("panning");markTarget(null);render()});
+document.addEventListener("keyup",function(e){if(e.key===" "){spaceDown=false;stage.classList.remove("canpan")}});
+window.addEventListener("blur",function(){spaceDown=false;stage.classList.remove("canpan")});
+stage.addEventListener("wheel",function(e){e.preventDefault();cancelAnimationFrame(viewAnim);var k=e.deltaMode===1?16:1,r=stage.getBoundingClientRect();
+  if(e.ctrlKey||e.metaKey)zoomAt(e.clientX-r.left,e.clientY-r.top,view.z*Math.exp(-e.deltaY*k*.01));
+  else{view.x-=e.deltaX*k;view.y-=e.deltaY*k;applyView()}},{passive:false});
+document.addEventListener("keydown",function(e){if($("app").hidden)return;
+  if(!$("lb").hidden){if(e.key==="Escape"||e.key==="Enter"||e.key===" "){e.preventDefault();$("lb").hidden=true}return}
+  var t=e.target,ed=$("editor"),k=e.key,cmd=e.metaKey||(e.ctrlKey&&!e.altKey);
+  if(t!==ed&&t&&/^(INPUT|TEXTAREA|SELECT|BUTTON|SUMMARY|A)$/.test(t.tagName)){if(k==="Escape"||(k==="Enter"&&t.tagName==="INPUT"))t.blur();return}
+  if(cmd&&(k==="z"||k==="Z"||k==="y")){e.preventDefault();if(k==="y"||e.shiftKey)redoIt();else undo();return}
+  if(cmd&&(k==="b"||k==="B"||k==="i"||k==="I")&&selIds().length){e.preventDefault();toggle(k==="b"||k==="B"?"b":"i");return}
+  if(editing){
+    if(k==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();var a=editing;commitEdit();addSibling(a)}
+    else if(k==="Tab"){e.preventDefault();var b=editing;commitEdit();addChild(b)}
+    else if(k==="Escape"){e.preventDefault();commitEdit(true);endLink()}
+    return}
+  var id=one();
+  if(k==="Tab"){if(addBelow())e.preventDefault();return}
+  if(k===" "){e.preventDefault();spaceDown=true;stage.classList.add("canpan");return}
+  if(k==="Enter"){e.preventDefault();if(sel.e)insertOnEdge(sel.e);else if(id)addSibling(id);else if(!selIds().length)newNode();return}
+  if(k==="Delete"||k==="Backspace"){e.preventDefault();del(e.shiftKey);return}
+  if(k==="Escape"){if(linking){endLink();render()}else select(null);return}
+  if(k==="F2"){if(id)startEdit(id);return}
+  if(k.indexOf("Arrow")===0){e.preventDefault();if(e.altKey&&id)moveSib(id,k==="ArrowUp"||k==="ArrowLeft"?-1:1);else nav(k);return}
+  if(cmd&&(k==="a"||k==="A")){e.preventDefault();sel={n:{},e:null};chart().nodes.forEach(function(n){sel.n[n.id]=1});render();return}
+  if(!cmd&&k.length===1&&k!==" "&&id)startEdit(id)   /* the browser then types the character into the node */
+});
+/* buttons never take the keyboard away from the canvas */
+$("app").addEventListener("mousedown",function(e){if(e.target.closest("button,summary"))e.preventDefault()});
+function closeMenus(except){["flows","lay","exp","acct"].forEach(function(id){if($(id)!==except)$(id).open=false})}
+document.addEventListener("mousedown",function(e){var m=e.target.closest&&e.target.closest("details.menu");closeMenus(m)});
+window.addEventListener("resize",function(){if(L)applyView()});
+
+/* ---------- toolbar ---------- */
+Object.keys(COLORS).forEach(function(c){$("swatches").appendChild(h("button",{type:"button",class:"sw","data-c":c,title:c.charAt(0).toUpperCase()+c.slice(1),"aria-label":c+" colour",
+  style:"background:"+COLORS[c][0]+";border-color:"+COLORS[c][1],onclick:function(){setStyle("c",c)}}))});
+$("swatches").style.cssText="display:flex;gap:6px";
+Object.keys(EDGECOLS).forEach(function(c){$("eswatches").appendChild(h("button",{type:"button",class:"sw esw","data-c":c,title:c.charAt(0).toUpperCase()+c.slice(1)+" line","aria-label":c+" line",
+  style:"background:"+EDGECOLS[c],onclick:function(){setEdge("c",function(){return c})}}))});
+$("eswatches").style.cssText="display:flex;gap:6px";
+$("fsize").addEventListener("input",function(){var v=+this.value;if(v>=8&&v<=72)setSize(function(){return v},"size")});
+$("fsize").addEventListener("blur",function(){syncBar()});
+$("ewidth").addEventListener("input",function(){var v=+this.value;if(v>=.5&&v<=10)setEdge("w",function(){return v},"line")});
+$("ewidth").addEventListener("blur",function(){syncBar()});
+$("eauto").onclick=function(){setEdge("v",function(){return undefined})};
+$("ethin").onclick=function(){setEdge("w",function(w){return Math.max(.5,(w||1.5)-.5)})};
+$("ethick").onclick=function(){setEdge("w",function(w){return Math.min(10,(w||1.5)+.5)})};
+[].forEach.call(document.querySelectorAll(".shp"),function(b){b.onclick=function(){setStyle("s",b.getAttribute("data-s"))}});
+$("bchild").onclick=function(){addBelow()};
+$("bbold").onclick=function(){toggle("b")};$("bital").onclick=function(){toggle("i")};$("bsm").onclick=function(){resize(-1)};$("bbig").onclick=function(){resize(1)};
+$("bsib").onclick=function(){var id=one();if(id){commitEdit();addSibling(id)}};
+$("bins").onclick=function(){if(sel.e)insertOnEdge(sel.e)};
+$("bdel").onclick=function(){del(false)};
+$("bundo").onclick=undo;$("bredo").onclick=redoIt;
+function zoomBtn(f){var st=$("stage");zoomAt(st.clientWidth/2,st.clientHeight/2,view.z*f)}
+$("ztidy").onclick=function(){commitEdit();if(anyPinned())change(function(c){c.nodes.forEach(function(n){delete n.x;delete n.y})});fit()};
+[].forEach.call(document.querySelectorAll("#lay button"),function(bt){bt.onclick=function(){var d=bt.getAttribute("data-dir");$("lay").open=false;commitEdit();
+  if((chart().dir||"right")!==d){change(function(c){if(d==="right")delete c.dir;else c.dir=d});fit()}}});
+$("lay").addEventListener("toggle",function(){var d=chart().dir||"right";[].forEach.call(document.querySelectorAll("#lay button"),function(bt){bt.setAttribute("aria-current",bt.getAttribute("data-dir")===d?"true":"false")})});
+$("zin").onclick=function(){zoomBtn(1.25)};$("zout").onclick=function(){zoomBtn(.8)};$("zfit").onclick=fit;
+$("title").addEventListener("input",function(){var v=this.value;change(function(c){c.name=v||"Untitled flow"},"name")});
+$("title").addEventListener("blur",function(){this.value=chart().name;renderFlows()});
+
+/* ---------- the list of flows ---------- */
+function newest(){return Object.keys(charts).sort(function(a,b){return charts[b].updated-charts[a].updated})[0]}
+function renderFlows(){var box=$("flowlist");box.textContent="";
+  box.appendChild(h("button",{type:"button",text:"+ New flow",onclick:function(){$("flows").open=false;newChart()}}));
+  box.appendChild(h("button",{type:"button",text:"Open a flow file...",onclick:function(){$("flows").open=false;$("ofile").click()}}));
+  box.appendChild(h("hr"));
+  Object.keys(charts).sort(function(a,b){return charts[b].updated-charts[a].updated}).forEach(function(id){var c=charts[id];
+    box.appendChild(h("button",{type:"button","aria-current":id===cur?"true":null,onclick:function(){$("flows").open=false;openChart(id)}},
+      [h("span",{text:c.name}),h("small",{text:c.nodes.length+(c.nodes.length===1?" node":" nodes")})]))});
+  box.appendChild(h("hr"));
+  box.appendChild(h("button",{type:"button",class:"danger",text:"Delete this flow",onclick:function(){$("flows").open=false;deleteChart()}}))}
+$("flows").addEventListener("toggle",function(){if(this.open)renderFlows()});
+function openChart(id,keepView){commitEdit();if(cur!==id){shown=null;cancelAnimationFrame(anim);anim=0}cur=id;sel={n:{},e:null};lsRaw("fb:cur",id);$("title").value=chart().name;L=layout(chart());
+  var v=!keepView&&ls("fb:view:"+id);if(v&&v.z>0&&isFinite(v.x)&&isFinite(v.y)){view={x:+v.x,y:+v.y,z:+v.z};render()}else if(keepView)render();else{render();fit()}}
+function newChart(){var id=uid();charts[id]=normChart({name:"Untitled flow",updated:Date.now(),nodes:[{id:uid(),t:""}]},id);openChart(id);persist(id);
+  var t=$("title");t.focus();t.select()}
+function deleteChart(){var id=cur,c=chart();if(!window.confirm('Delete "'+c.name+'"? This cannot be undone.'))return;
+  delete charts[id];delete unsynced[id];delete hist[id];delete redo[id];saveLocal();
+  if(remote)figIds(c).forEach(function(fid){remote.sb.from("flow_docs").delete().eq("key","img:"+fid).then(function(){},function(){})});
+  if(remote){pending++;status();remote.sb.from("flow_docs").delete().eq("key",id).then(function(r){if(r.error)throw r.error;failed=false}).catch(function(e){failed=true;console.error("Delete failed",e)})
+    .then(function(){pending=Math.max(0,pending-1);status()})}
+  var next=newest();if(next)openChart(next);else{var s=starter();charts[s.id]=s;openChart(s.id)}}
+
+/* ---------- export ---------- */
+function download(blob,name){var a=h("a",{href:URL.createObjectURL(blob),download:name});document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},2000)}
+function fileName(){return (chart().name.replace(/[^\w\- ]+/g,"").trim().replace(/\s+/g,"-")||"flow").toLowerCase()}
+$("xsvg").onclick=function(){$("exp").open=false;var c=chart(),Lx=layout(c),b=Lx.bounds,pad=24,W=Math.ceil(b.x1-b.x0+2*pad),H=Math.ceil(b.y1-b.y0+2*pad);
+  var s='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="'+r1(b.x0-pad)+" "+r1(b.y0-pad)+" "+W+" "+H+'">'+worldSVG(c,Lx,false)+"</svg>";
+  download(new Blob([s],{type:"image/svg+xml"}),fileName()+".svg")};
+$("xpng").onclick=function(){$("exp").open=false;var c=chart(),Lx=layout(c),b=Lx.bounds,pad=24,W=b.x1-b.x0+2*pad,H=b.y1-b.y0+2*pad,s=Math.min(2,8000/Math.max(W,H));
+  var cv=document.createElement("canvas");cv.width=Math.ceil(W*s);cv.height=Math.ceil(H*s);var g=cv.getContext("2d");
+  g.scale(s,s);g.fillStyle="#fff";g.fillRect(0,0,W,H);g.translate(pad-b.x0,pad-b.y0);g.lineCap="round";g.lineJoin="round";
+  Lx.edges.forEach(function(e){var col=EDGECOLS[e.c]||EDGECOLS.grey;g.strokeStyle=col;g.fillStyle=col;g.lineWidth=e.w||1.5;g.stroke(new Path2D(e.d));g.fill(new Path2D(e.arrow))});
+  c.nodes.forEach(function(n){var p=Lx.pos[n.id],col=COLORS[n.c]||COLORS.grey,path=new Path2D(shapePath(p,n.s));
+    g.fillStyle=col[0];g.fill(path);g.strokeStyle=col[1];g.lineWidth=1.5;g.stroke(path);
+    if(n.t){g.fillStyle=INK;g.font=fontOf(n);g.textAlign="center";g.textBaseline="alphabetic";p.lines.forEach(function(l,i){g.fillText(l,p.x+p.w/2,p.cy-p.h/2+PADY+i*p.lh+.75*p.lh)})}});
+  cv.toBlob(function(blob){if(blob)download(blob,fileName()+".png")},"image/png")};
+/* a flow as one file, with its notes, to-dos and pictures inside: for sending to someone or keeping next to a project */
+$("xjson").onclick=function(){$("exp").open=false;commitEdit();var c=chart();withImages(figIds(c)).then(function(im){
+  download(new Blob([JSON.stringify({app:"flowboxer",appVersion:VERSION,version:2,kind:"flow",exported:new Date().toISOString(),flow:c,images:im})],{type:"application/json"}),fileName()+".flow.json")})};
+$("ofile").onchange=function(){var f=this.files[0];this.value="";if(!f)return;f.text().then(function(txt){var j;try{j=JSON.parse(txt)}catch(e){j=null}
+  if(!j||j.app!=="flowboxer"||!j.flow||!Array.isArray(j.flow.nodes)){window.alert("That file is not a Flowboxer flow file. A backup of all flows is loaded with Restore from backup.");return}
+  takeImages(j.images);var have=j.flow.id&&charts[j.flow.id],id=have||!j.flow.id?uid():String(j.flow.id),c=normChart(j.flow,id);delete c.ex;
+  if(have)c.name=(c.name+" (copy)").slice(0,120);c.updated=Date.now();charts[id]=c;openChart(id);persist(id);toast("Opened \u201c"+c.name+"\u201d")})};
+$("xtxt").onclick=function(){$("exp").open=false;var s="",seen={};
+  function walk(id,d){s+=new Array(d+1).join("  ")+"- "+(find(id).t.replace(/\n/g," ")||"(empty)")+(seen[id]?" (see above)":"")+"\n";if(seen[id])return;seen[id]=1;
+    var nn=find(id),pad=new Array(d+2).join("  ");
+    if(nn.note)nn.note.split("\n").forEach(function(l){if(l.trim())s+=pad+"> "+l.trim()+"\n"});
+    (nn.todo||[]).forEach(function(q){s+=pad+(q.d?"[x] ":"[ ] ")+q.t+"\n"});
+    if(nn.figs)s+=pad+"("+nn.figs.length+(nn.figs.length===1?" figure)":" figures)")+"\n";
+    var done={};chart().edges.forEach(function(e){if(e.a===id&&!done[e.b]){done[e.b]=1;if(L.prim[e.b]===id)walk(e.b,d+1);else s+=new Array(d+2).join("  ")+"- → "+(find(e.b).t.replace(/\n/g," ")||"(empty)")+"\n"}})}
+  L.roots.forEach(function(r){walk(r,0)});
+  var ok=function(){toast("Outline copied")},fail=function(){var ta=h("textarea",{style:"position:fixed;opacity:0"});ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");ok()}catch(e){toast("Could not copy")}ta.remove()};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(s).then(ok,fail);else fail()};
+
+/* ---------- storage (Supabase table flow_docs, one row per flow). The browser keeps a copy so the page opens at once and survives a lost connection. ---------- */
+var remote=null,pending=0,busy={},again={},timers={},failed=false,PFX="",unsynced={},dirty={};
+function lsRaw(k,v){try{if(v===undefined)return localStorage.getItem(PFX+k);localStorage.setItem(PFX+k,v)}catch(e){return null}}
+function ls(k,v){try{if(v===undefined){var r=localStorage.getItem(PFX+k);return r?JSON.parse(r):null}localStorage.setItem(PFX+k,JSON.stringify(v))}catch(e){return null}}
+function saveLocal(){var keep={};Object.keys(charts).forEach(function(id){if(!charts[id].ex)keep[id]=charts[id]});ls("fb:charts",keep);ls("fb:unsynced",unsynced)}
+function status(){var el=$("status");
+  if(!remote){el.dataset.s=pending?"saving":"ok";el.textContent=pending?"Saving":"Saved in this browser";return}
+  if(failed){el.dataset.s="local";el.textContent="Not synced, kept on this device";return}
+  el.dataset.s=pending?"saving":"ok";el.textContent=pending?"Saving":"Saved"}
+function persist(id){dirty[id]=true;if(remote)unsynced[id]=1;saveLocal();
+  if(!timers[id])pending++;clearTimeout(timers[id]);timers[id]=setTimeout(function(){timers[id]=0;push(id)},700);status()}
+function push(id){
+  if(!remote||!charts[id]){pending=Math.max(0,pending-1);status();return}
+  if(busy[id]){again[id]=true;pending=Math.max(0,pending-1);return}
+  busy[id]=true;
+  remote.sb.from("flow_docs").upsert({user_id:remote.uid,key:id,data:charts[id],updated_at:new Date().toISOString()},{onConflict:"user_id,key"})
+    .then(function(r){if(r.error)throw r.error;failed=false;if(!again[id]&&!timers[id]){delete unsynced[id];ls("fb:unsynced",unsynced)}})
+    .catch(function(e){failed=true;tableHint(e);console.error("Save failed",e)})
+    .then(function(){busy[id]=false;pending=Math.max(0,pending-1);if(again[id]){again[id]=false;pending++;push(id)}status()})}
+function flush(){Object.keys(timers).forEach(function(k){if(timers[k]){clearTimeout(timers[k]);timers[k]=0;push(k)}})}
+document.addEventListener("visibilitychange",function(){if(document.visibilityState==="hidden")flush()});
+function tableHint(e){var m=(e&&(e.message||"")+" "+(e.code||""))||"";
+  if(/flow_docs|PGRST205|42P01/i.test(m)){var b=$("banner");b.textContent="The database table for Flowboxer is missing. Run setup.sql once in the Supabase SQL Editor (see README.md), then reload. Until then your flows stay on this device only.";b.hidden=false}}
+function loadAll(){pending++;status();
+  remote.sb.from("flow_docs").select("key,data").not("key","like","img:%").then(function(r){if(r.error)throw r.error;failed=false;var seen={};
+    r.data.forEach(function(x){seen[x.key]=1;var rc=normChart(x.data,x.key),loc=charts[x.key];
+      if(dirty[x.key])return;                                               /* changed here while loading: keep it */
+      if(loc&&unsynced[x.key]&&loc.updated>=rc.updated){persist(x.key);return} /* an earlier save never arrived: send it now */
+      charts[x.key]=rc;delete unsynced[x.key]});
+    Object.keys(charts).forEach(function(id){if(seen[id]||dirty[id])return;
+      if(charts[id].ex){if(r.data.length)delete charts[id];return}          /* the example goes once you have flows of your own */
+      if(unsynced[id])persist(id);else delete charts[id]});                 /* not in the database any more: deleted on another computer */
+    if(!Object.keys(charts).length){var s=starter();charts[s.id]=s}
+    saveLocal();
+    if(!charts[cur])openChart(newest());else if(!editing&&!dirty[cur])openChart(cur,true)})
+  .catch(function(e){failed=true;tableHint(e);console.error("Load failed",e)})
+  .then(function(){pending=Math.max(0,pending-1);status()})}
+
+/* ---------- sign-in, account, backup ---------- */
+var CFG=window.FLOWBOX_CONFIG||{},sb=null,started=false,mode="in";
+function authMsg(t,err){var m=$("amsg");m.textContent=t||"";m.className="amsg"+(err?" err":"")}
+function setMode(m){mode=m;$("atitle").textContent=m==="in"?"Sign in":"Create your account";$("ago").textContent=m==="in"?"Sign in":"Create account";
+  $("apass").autocomplete=m==="in"?"current-password":"new-password";$("apass").value="";$("aswap").textContent=m==="in"?"Create an account":"Back to sign in";authMsg("")}
+function showAuth(){$("app").hidden=true;$("auth").hidden=false}
+function enter(session){if(!session)return;$("auth").hidden=true;$("app").hidden=false;if(started)return;started=true;start(session.user)}
+function start(user){
+  if(user){remote={sb:sb,uid:user.id};PFX=user.id+":";$("whoami").textContent=(user.email||"Signed in").replace("@timeboxer.local","")}
+  else{remote=null;PFX="local:";$("whoami").textContent="No account: your flows are kept in this browser on this computer.";$("bout").hidden=true;$("acct").querySelector("summary").textContent="Backup"}
+  charts={};var loc=ls("fb:charts")||{};Object.keys(loc).forEach(function(id){charts[id]=normChart(loc[id],id)});unsynced=ls("fb:unsynced")||{};
+  if(!Object.keys(charts).length){var s=starter();charts[s.id]=s}
+  var want=lsRaw("fb:cur");openChart(charts[want]?want:newest());status();if(remote)loadAll();
+  imgq=ls("fb:imgq")||{};if(remote)Object.keys(imgq).forEach(function(fid){imgGet(fid).then(function(src){if(src)imgUp(fid);else{delete imgq[fid];ls("fb:imgq",imgq)}})});   /* pictures whose upload did not finish last time */
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){if(chart())render()});
+  if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener("loadingdone",function(){if(chart())render()})}   /* bold and italic arrive when first used */
+$("aswap").onclick=function(){setMode(mode==="in"?"up":"in")};
+$("aform").addEventListener("submit",function(ev){ev.preventDefault();if(!sb)return;
+  /* the same "username@timeboxer.local" form as Timeboxer, so one account works in both */
+  var email=$("aemail").value.trim().toLowerCase()+"@timeboxer.local",pw=$("apass").value,btn=$("ago"),m=mode;btn.disabled=true;authMsg("");
+  var p=m==="in"?sb.auth.signInWithPassword({email:email,password:pw}):sb.auth.signUp({email:email,password:pw});
+  p.then(function(r){btn.disabled=false;
+    if(r.error){var em=r.error.message||"";authMsg(/Invalid login/i.test(em)?"Wrong username or password.":/already registered/i.test(em)?"That username is taken.":/not confirmed/i.test(em)?"This account is waiting for email confirmation. Turn off Confirm email in Supabase (see README), then create the account again.":/signups? (are |is )?(not allowed|disabled)/i.test(em)?"New accounts are switched off in Supabase. Sign in with your existing username.":em,true);return}
+    if(m==="up"&&!(r.data&&r.data.session)){setMode("in");authMsg("Supabase is still asking for email confirmation. Turn off Confirm email in Supabase (see README), then create the account again.",true)}
+  },function(){btn.disabled=false;authMsg("Could not reach the server. Check your connection and try again.",true)})});
+$("bout").onclick=function(){commitEdit();flush();setTimeout(function(){sb.auth.signOut()},400)};
+$("bexport").onclick=function(){commitEdit();flush();$("acct").open=false;var docs={};Object.keys(charts).forEach(function(id){if(!charts[id].ex)docs[id]=charts[id]});
+  var ids=[];Object.keys(docs).forEach(function(k){ids=ids.concat(figIds(docs[k]))});
+  withImages(ids).then(function(im){download(new Blob([JSON.stringify({app:"flowboxer",appVersion:VERSION,version:2,exported:new Date().toISOString(),docs:docs,images:im})],{type:"application/json"}),"flowboxer-backup-"+new Date().toISOString().slice(0,10)+".json")})};
+$("bimport").onclick=function(){$("bfile").click()};
+$("bfile").onchange=function(){var f=this.files[0];this.value="";if(!f)return;f.text().then(function(txt){
+  var j;try{j=JSON.parse(txt)}catch(e){j=null}
+  if(!j||j.app!=="flowboxer"||!j.docs||typeof j.docs!=="object"){window.alert("That file is not a Flowboxer backup.");return}
+  var keys=Object.keys(j.docs);
+  if(!window.confirm("Restore "+keys.length+" flows from this backup? Flows with the same id are replaced; your other flows are kept."))return;
+  var pics=takeImages(j.images);
+  if(!remote){keys.forEach(function(k){charts[k]=normChart(j.docs[k],k)});saveLocal();pics.then(function(){location.reload()});return}
+  var rows=keys.map(function(k){return {user_id:remote.uid,key:k,data:normChart(j.docs[k],k),updated_at:new Date().toISOString()}});
+  remote.sb.from("flow_docs").upsert(rows,{onConflict:"user_id,key"}).then(function(r){
+    if(r.error){window.alert("Restore failed: "+r.error.message);return}
+    try{Object.keys(localStorage).forEach(function(k){if(k.indexOf(PFX+"fb:")===0&&k!==PFX+"fb:imgq")localStorage.removeItem(k)})}catch(e){}
+    pics.then(function(){location.reload()})})})};
+
+if(!CFG.url&&!CFG.key){   /* no account: straight into the editor, flows stay in this browser */
+  $("auth").hidden=true;$("app").hidden=false;started=true;start(null);
+}else if(!window.supabase||!/^https:\/\/.+/.test(CFG.url||"")||!CFG.key||/PASTE/.test(CFG.key)){
+  showAuth();["aemail","apass"].forEach(function(id){$(id).parentNode.hidden=true});$("ago").hidden=true;$("aswap").hidden=true;
+  $("atitle").textContent="Setup needed";
+  authMsg(window.supabase?"Open index.html in a text editor and paste your Supabase project URL and publishable key at the top. README.md has the steps.":"Could not load the Supabase library. Check your internet connection and reload.",true);
+}else{
+  sb=window.supabase.createClient(CFG.url,CFG.key);
+  sb.auth.onAuthStateChange(function(ev,session){setTimeout(function(){
+    if(ev==="SIGNED_OUT"){if(started)location.reload()}
+    else if(session)enter(session)},0)});
+  sb.auth.getSession().then(function(r){var s=r.data&&r.data.session;if(s)enter(s);else showAuth()},function(){showAuth();authMsg("Could not reach the server.",true)});
+}
+})();
+</script>
+</body>
+</html>

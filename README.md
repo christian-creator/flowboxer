@@ -1,0 +1,72 @@
+# Flowboxer: a small flowchart page
+
+Four files, the same idea as Timeboxer:
+
+- `index.html`: the whole site (login page and flowchart editor)
+- `flowboxer-local.html`: the same editor without login, for trying it out
+- `setup.sql`: creates the database table
+- `README.md`: this file
+
+You write the boxes and the connections. The page places everything for you, left to right, and rearranges it whenever something changes. Your flows are stored in Supabase, so they are there on every computer you sign in on.
+
+## Try it without an account
+
+Open `flowboxer-local.html` by double-clicking it. There is no login and nothing to set up. Your flows are kept in that browser on that computer, and the status reads "Saved in this browser". To move them, use **Backup > Download backup (.json)** and **Backup > Restore from backup**; the same backup file also loads into the account version.
+
+It is the same page as `index.html` with the two Supabase values left empty.
+
+## Setup if you already run Timeboxer (about 5 minutes)
+
+`index.html` already contains the project URL and publishable key from your Timeboxer page, so both tools share one Supabase project and one login.
+
+1. In Supabase, open **SQL Editor**, paste the full contents of `setup.sql`, and click **Run**. This adds one new table, `flow_docs`. It does not touch the Timeboxer table.
+2. Create a new repository on GitHub, for example `flowboxer`, and upload `index.html`.
+3. Go to **Settings > Pages**, choose **Deploy from a branch**, branch `main`, folder `/ (root)`, and save.
+4. After a minute the site is live at `https://YOUR-USERNAME.github.io/flowboxer/`. Sign in with your Timeboxer username and password.
+
+If you skip step 1, the page still opens but shows a yellow note and keeps your flows on that device only.
+
+## Setup from scratch
+
+Follow the Timeboxer README (create a Supabase project, switch off **Confirm email**, host on GitHub Pages), with two differences: run this folder's `setup.sql`, and paste your two values into `window.FLOWBOX_CONFIG` near the top of this `index.html`. Never put the secret key (`sb_secret_...`) in the file.
+
+## Using it
+
+| To do this | Do this |
+| --- | --- |
+| Write in a node | Select it and type. `Shift`+`Enter` starts a new line. Double-click also works. |
+| Add a child (next step) | `Tab` |
+| Join several nodes into one next step | Select them, then `Tab`. The new node is connected to all of them. |
+| Add a sibling (alternative step) | `Enter` |
+| Add a separate node | Double-click the page: the node appears right there. Or `Enter` with nothing selected. |
+| Move a node | Press and hold it and drag. Everything under it comes along. Between its siblings it is reordered; a node without a parent stays where you drop it. |
+| Put a node under another | Drag it onto that node and drop. Its children come along. |
+| Connect two nodes that already exist | Point at a node: a small dot appears on its right edge. Drag the dot onto the other node. Or click the dot, then click the other node. `Alt`+drag from one node to the other does the same. Branches can join again and can loop back. |
+| Insert a node into a connector | Click the connector, then `Enter` |
+| Select several | Drag a box on the page. `Shift`+drag adds to what is already selected, and `Shift`+click adds one node. Connectors between selected nodes light up. |
+| Colour, shape, bold, italic, text size | Select one or several nodes and use the bar at the top. The text size is a number you can type (8 to 72). `Ctrl`/`Cmd`+`B` and `Ctrl`/`Cmd`+`I` also work. |
+| Colour and thickness of a connector | Click the connector and use the **Lines** controls: seven colours and a thickness you can type (0.5 to 10). Select several nodes to change all connectors between them at once. |
+| Send a connector another way | Connectors go around nodes by themselves. To choose a different way, click the connector and drag the round handle in its middle up or down: it snaps to the nearest free path, and a loop can be pulled under the nodes instead of over them. **Auto path** undoes it. |
+| Layout | **Layout** menu: **Sideways** (left to right), **Downwards** (top to bottom) or **Brainstorm** (a top node in the middle, branches out to both sides). Each flow remembers its own. In a brainstorm, drag a branch across the middle to move it to the other side. |
+| Notes for a node | Select the node and write in the **Notes** card on the right. **Expand** makes it wide. The **Notes** button in the top bar hides the card. |
+| To-do list for a node | In the Notes card, **+ Add a to-do**. `Enter` starts the next line, `Backspace` on an empty line removes it. The node shows a small tag such as 2/5, filled when all are done. |
+| Figures for a node | Copy a picture or a screenshot, select the node and paste (`Ctrl`/`Cmd`+`V`). Dropping a file on the Notes card or **+ Add a figure** also works. Click a figure to see it large. |
+| Remove | `Delete`. The neighbours are joined so the flow stays whole. `Shift`+`Delete` also removes everything that only hangs under the node. |
+| Reorder | Drag the node up or down between its siblings. `Alt`+`Up` and `Alt`+`Down` do the same from the keyboard. |
+| Move between nodes | Arrow keys |
+| Undo, redo | `Ctrl`/`Cmd`+`Z`, `Ctrl`/`Cmd`+`Shift`+`Z` |
+| Move the page, zoom | Hold `Space` and drag, or scroll. The middle mouse button also drags the page. `Ctrl`/`Cmd`+scroll or the buttons bottom right zoom. **Fit** shows everything. |
+| Undo your own placing | **Tidy** (bottom right) puts every node back in automatic order. |
+| More flows | **Flows** menu: new, switch, delete. Click the name at the top to rename. |
+| Get it out | **Export**: picture (.png), vector picture (.svg), a text outline with notes and to-dos on the clipboard, or a **flow file (.json)** that holds the flow with its notes, to-dos and figures. |
+| Open a flow file | **Flows > Open a flow file...** If that flow is already there, it is opened as a copy. |
+
+## Good to know
+
+- **Lines break only where you press `Shift`+`Enter`.** Long text makes a wide node.
+- **Placing is automatic except for nodes without a parent.** Those stay where you drop them. A tree dropped on top of another is nudged clear of it. **Tidy** puts everything back in automatic order.
+- **Backups.** **Account > Download backup (.json)** saves all flows, with their figures, as one file. **Account > Restore from backup** loads it again.
+- **Where figures are kept.** A pasted picture is made at most 1500 points wide and stored apart from the flow, so flows stay quick to save. With an account each picture is its own row in the same `flow_docs` table (no extra setup), and it is fetched when you open that node's notes. Without an account it is kept in that browser's own database.
+- **Two PCs at once.** The last save wins per flow. Reload the page when you switch PC.
+- **Status indicator.** "Saved" means the data reached the database. "Not synced, kept on this device" means it did not; check your connection, whether `setup.sql` was run, and whether the Supabase project is paused.
+- **Free-plan pausing.** Supabase pauses free projects after about a week without database activity. Using either tool keeps the shared project active.
