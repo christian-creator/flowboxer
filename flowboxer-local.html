@@ -103,6 +103,8 @@ kbd{font:500 11px var(--mono);border:1px solid var(--line);border-radius:4px;pad
 .pact.rm:hover{color:var(--danger)}
 @media (hover:none){.pact{opacity:1}}
 .pname{flex:1;min-width:0;margin:2px 4px;border:1px solid var(--accent);border-radius:6px;padding:3px 6px;font-weight:600;font-size:13.5px;background:#fff;outline:2px solid var(--accent-soft)}
+.pname.fname{display:block;width:calc(100% - 20px);margin:1px 0 1px 16px;font-weight:500;font-size:14px;padding:3px 7px}
+.side input{-webkit-user-select:text;user-select:text}
 .proj.shut .plist{display:none}
 .frow{display:block;width:100%;text-align:left;padding:5px 8px 5px 24px;border-radius:7px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 .frow:hover{background:var(--hover)}
@@ -342,7 +344,7 @@ body.fdrag,body.fdrag *{cursor:grabbing!important}
     </aside>
     <div class="linkhint" id="linkhint" hidden role="status"></div>
     <div class="banner" id="banner" hidden role="alert"></div>
-    <p class="hint"><kbd>Tab</kbd> child &nbsp; <kbd>Enter</kbd> sibling &nbsp; type to write &nbsp; drag on the page to select &nbsp; <kbd>Space</kbd>+drag to move the page &nbsp; drag a node to move it &nbsp; drag its dot to connect</p>
+    <p class="hint"><kbd>Tab</kbd> child &nbsp; <kbd>Enter</kbd> sibling &nbsp; type to write &nbsp; drag on the page to select &nbsp; <kbd>Space</kbd>+drag to move the page &nbsp; drag a node to move it &nbsp; drag its dot to connect &nbsp; <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>D</kbd> duplicate</p>
     <div class="zoom"><button type="button" id="zout" aria-label="Zoom out">&minus;</button><span id="zpct">100%</span><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zfit" title="Show the whole flow">Fit</button><button type="button" id="ztidy" title="Put every node back in automatic order">Tidy</button></div>
   </div>
   </div>
@@ -362,7 +364,7 @@ var r1=function(n){return Math.round(n*10)/10};
 function h(tag,attrs,kids){var e=document.createElement(tag);for(var k in attrs||{}){var v=attrs[k];if(v==null||v===false)continue;
   if(k==="class")e.className=v;else if(k==="text")e.textContent=v;else if(k.slice(0,2)==="on")e.addEventListener(k.slice(2),v);else e.setAttribute(k,v===true?"":v);}
   (kids||[]).forEach(function(c){if(c)e.appendChild(c)});return e}
-var VERSION="0.14";
+var VERSION="0.15";
 [].forEach.call(document.querySelectorAll(".ver"),function(e){e.textContent="v"+VERSION});
 
 /* ---------- look of the chart (one place, used for the screen, the .svg and the .png) ---------- */
@@ -605,8 +607,8 @@ function route(Lx,P,E){var ids=Lx.ids,b={x0:Infinity,y0:Infinity,x1:-Infinity,y1
 
 /* ---------- drawing ---------- */
 function worldSVG(c,Lx,live){var s="";
-  var many=live&&selIds().length>1,onlyOne=live&&selIds().length===1&&!sel.e&&!editing,fade=Lx.fade||{};
-  Lx.edges.forEach(function(e){var on=live&&(sel.e===e.id||(many&&sel.n[e.a]&&sel.n[e.b])),col=EDGECOLS[e.c]||EDGECOLS.grey,w=e.w||1.5;
+  var many=live&&selIds().length>1,onlyOne=live&&selIds().length===1&&!selE().length&&!editing,fade=Lx.fade||{};
+  Lx.edges.forEach(function(e){var on=live&&(sel.e===e.id||(sel.m&&sel.m[e.id])||(many&&sel.n[e.a]&&sel.n[e.b])),col=EDGECOLS[e.c]||EDGECOLS.grey,w=e.w||1.5;
     var op=Math.min(fade[e.a]===undefined?1:fade[e.a],fade[e.b]===undefined?1:fade[e.b]);
     s+='<g'+(op<1?' opacity="'+op+'"':"")+'>';
     if(on)s+='<path d="'+e.d+'" fill="none" stroke="'+ACCENT+'" stroke-opacity=".25" stroke-width="'+(w+7)+'" stroke-linecap="round"/>';   /* a selected line keeps its own colour and gets a glow */
@@ -633,8 +635,15 @@ var charts={},cur=null,L=null,sel={n:{},e:null},view={x:60,y:80,z:1},editing=nul
 function chart(){return charts[cur]}
 function find(id){var ns=chart().nodes;for(var i=0;i<ns.length;i++)if(ns[i].id===id)return ns[i];return null}
 function selIds(){return Object.keys(sel.n)}
-function one(){var s=selIds();return s.length===1&&!sel.e?s[0]:null}
-function cleanSel(){selIds().forEach(function(id){if(!find(id))delete sel.n[id]});if(sel.e&&!chart().edges.some(function(e){return e.id===sel.e}))sel.e=null}
+/* connectors picked by hand: one is kept in sel.e (it gets the handle to drag), several in sel.m */
+function selE(){return sel.m?Object.keys(sel.m):sel.e?[sel.e]:[]}
+function setE(ids){delete sel.m;sel.e=null;if(ids.length===1)sel.e=ids[0];else if(ids.length>1){sel.m={};ids.forEach(function(k){sel.m[k]=1})}}
+function toggleE(id){var m={};selE().forEach(function(k){m[k]=1});if(m[id])delete m[id];else m[id]=1;setE(Object.keys(m))}
+/* the connectors a selection box touches (the box is in the coordinates of the drawing) */
+function edgesIn(b){var out=[];[].forEach.call(document.querySelectorAll("#world path.hit"),function(p){var len=p.getTotalLength(),n=Math.max(2,Math.ceil(len/6));
+  for(var i=0;i<=n;i++){var q=p.getPointAtLength(len*i/n);if(q.x>=b.x0&&q.x<=b.x1&&q.y>=b.y0&&q.y<=b.y1){out.push(p.getAttribute("data-edge"));return}}});return out}
+function one(){var s=selIds();return s.length===1&&!selE().length?s[0]:null}
+function cleanSel(){selIds().forEach(function(id){if(!find(id))delete sel.n[id]});var have={};chart().edges.forEach(function(e){have[e.id]=1});setE(selE().filter(function(k){return have[k]}))}
 /* Drawing. After a change the nodes glide from where they were to their new place instead of jumping,
    and a new node slides out of its parent while it fades in. Typing and dragging are drawn at once. */
 var shown=null,D=null,anim=0,animFrom=null,animBorn=null,animT0=0,DUR=260;
@@ -677,11 +686,11 @@ function glideView(tx,ty){cancelAnimationFrame(viewAnim);viewAnim=0;if(REDUCED){
   var x0=view.x,y0=view.y,t0=performance.now();
   (function step(now){var t=Math.min(1,(now-t0)/DUR),k=ease(t);view.x=x0+(tx-x0)*k;view.y=y0+(ty-y0)*k;applyView();viewAnim=t<1?requestAnimationFrame(step):0})(t0)}
 function select(id){sel={n:{},e:null};if(id)sel.n[id]=1;render();if(id)reveal(id)}
-function selEdges(){var ids=selIds();if(sel.e)return [sel.e];if(ids.length<2)return [];
-  return chart().edges.filter(function(e){return sel.n[e.a]&&sel.n[e.b]}).map(function(e){return e.id})}
+function selEdges(){var ids=selIds(),out=selE(),has={};out.forEach(function(k){has[k]=1});   /* what the line controls work on: picked connectors, and those between selected nodes */
+  if(ids.length>1)chart().edges.forEach(function(e){if(sel.n[e.a]&&sel.n[e.b]&&!has[e.id])out.push(e.id)});return out}
 function syncBar(){var ids=selIds(),id=one(),n=id&&find(id),first=ids.length&&find(ids[0]),es=selEdges(),e0=null;
   if(es.length)chart().edges.forEach(function(e){if(e.id===es[0])e0=e});
-  $("selbar").hidden=!(ids.length||sel.e);$("gnode").hidden=$("gtext").hidden=!ids.length;$("gone").hidden=!id;
+  $("selbar").hidden=!(ids.length||selE().length);$("gnode").hidden=$("gtext").hidden=!ids.length;$("gone").hidden=!id;
   $("gedge").hidden=!es.length;$("gins").hidden=!sel.e;$("eauto").hidden=!(sel.e&&e0&&e0.v);$("esep").hidden=!ids.length;
   [].forEach.call(document.querySelectorAll("#swatches .sw"),function(b){b.setAttribute("aria-pressed",n&&(n.c||"grey")===b.getAttribute("data-c")?"true":"false")});
   [].forEach.call(document.querySelectorAll(".shp[data-s]"),function(b){b.setAttribute("aria-pressed",n&&(n.s||"round")===b.getAttribute("data-s")?"true":"false")});
@@ -761,7 +770,11 @@ $("ffile").onchange=function(){var id=noteFor;[].forEach.call(this.files,functio
   nb.addEventListener("dragleave",function(){nb.classList.remove("drop")});
   nb.addEventListener("drop",function(e){e.preventDefault();nb.classList.remove("drop");var id=noteFor;[].forEach.call(e.dataTransfer.files||[],function(f){if(id&&/^image\//.test(f.type))addFigure(id,f)})})})($("notes"));
 /* Ctrl/Cmd+V with a picture on the clipboard: it goes into the notes of the selected node */
-document.addEventListener("paste",function(e){if($("app").hidden)return;var items=(e.clipboardData&&e.clipboardData.items)||[],files=[];
+document.addEventListener("paste",function(e){if($("app").hidden||$("ask").open)return;var items=(e.clipboardData&&e.clipboardData.items)||[],files=[],t=e.target;
+  clearTimeout(vTimer);vTimer=0;
+  if(e.clipboardData&&!(t&&t.closest&&t.closest("input,textarea,[contenteditable]"))){var data="",txt="";      /* copied nodes: put them into the flow */
+    try{data=e.clipboardData.getData("application/x-flowboxer");txt=e.clipboardData.getData("text/plain")}catch(err){}
+    var P=readClip(data,txt);if(P){e.preventDefault();pasteNodes(P);return}}
   for(var i=0;i<items.length;i++)if(items[i].kind==="file"&&/^image\//.test(items[i].type)){var f=items[i].getAsFile();if(f)files.push(f)}
   if(!files.length)return;                       /* ordinary text: left to the field you are typing in */
   e.preventDefault();var id=noteFor||one();if(!id||!find(id)){toast("Select a node first, then paste the picture");return}
@@ -793,7 +806,17 @@ function settle(c){var L2=layout(c),freed=false;
   if(freed)c.nodes.forEach(function(n){var p=L.pos[n.id];if(p&&L2.prim[n.id]===null&&typeof n.x!=="number"){n.x=r1(p.x);n.y=r1(p.cy)}});
   c.nodes.forEach(function(n){if(L2.prim[n.id]!==null){delete n.x;delete n.y}});
   /* brainstorm: a branch remembers the side it is on, so adding or removing others never makes it jump across */
-  if(L2.mode==="mind")c.nodes.forEach(function(n){var pr=L2.prim[n.id];if(pr!==null&&L2.prim[pr]===null)n.side=L2.side[n.id];else delete n.side})}
+  if(L2.mode==="mind")c.nodes.forEach(function(n){var pr=L2.prim[n.id];if(pr!==null&&L2.prim[pr]===null)n.side=L2.side[n.id];else delete n.side});
+  untangle(c)}
+/* A node that lost its connector stays where it was, and a tree that grows can reach a node standing nearby. Whenever two trees then
+   lie on each other, the smaller one steps aside to the nearest free place. */
+function untangle(c){if(!c.nodes.some(function(n){return typeof n.x==="number"}))return;
+  for(var round=0;round<12;round++){var Lx=layout(c),T={},roots,hit=null;
+    Lx.ids.forEach(function(k){var p=Lx.pos[k],r=Lx.treeOf[k];(T[r]||(T[r]=[])).push([p.x,p.cy-p.h/2,p.x+p.w,p.cy+p.h/2])});
+    roots=Object.keys(T);if(roots.length<2)return;roots.sort(function(a,b){return T[a].length-T[b].length});
+    roots.forEach(function(r){if(hit)return;var n=null;c.nodes.forEach(function(q){if(q.id===r)n=q});if(!n||typeof n.x!=="number")return;
+      if(roots.some(function(o){return o!==r&&T[r].some(function(a){return T[o].some(function(z){return a[0]<z[2]+4&&a[2]>z[0]-4&&a[1]<z[3]+4&&a[3]>z[1]-4})})}))hit=r});
+    if(!hit)return;var was=null;c.nodes.forEach(function(q){if(q.id===hit)was=[q,q.x,q.y]});freeSpot(c,hit);if(was[0].x===was[1]&&was[0].y===was[2])return}}
 function restore(from,to,word){commitEdit();var a=from[cur]||[];if(!a.length){toast("Nothing to "+word);return}
   (to[cur]||(to[cur]=[])).push(JSON.stringify(chart()));var c=normChart(JSON.parse(a.pop()),cur),pr=chart().p;c.updated=Date.now();delete c.ex;
   if(pr)c.p=pr;else delete c.p;   /* undo never moves a flow to another project */
@@ -824,7 +847,7 @@ function added(n,from){fresh=n.id;freshFrom=from?[].concat(from):null;startEdit(
 /* Tab with several nodes selected: one new node that all of them lead into */
 function addJoin(ids){ids=ids.filter(find).sort(function(a,b){return L.pos[a].cy-L.pos[b].cy});if(!ids.length)return;var n={id:uid(),t:"",c:find(ids[0]).c};
   change(function(c){c.nodes.push(n);ids.forEach(function(a){c.edges.push({id:uid(),a:a,b:n.id})})});added(n,ids)}
-function addBelow(){var ids=selIds();if(!ids.length||sel.e)return false;commitEdit();if(ids.length===1)addChild(ids[0]);else addJoin(ids);return true}
+function addBelow(){var ids=selIds();if(!ids.length||selE().length)return false;commitEdit();if(ids.length===1)addChild(ids[0]);else addJoin(ids);return true}
 function toggle(key){var ids=selIds();if(!ids.length)return;var on=!find(ids[0])[key];change(function(c){c.nodes.forEach(function(n){if(sel.n[n.id]){if(on)n[key]=1;else delete n[key]}})})}
 function setSize(fn,tag){if(!selIds().length)return;change(function(c){c.nodes.forEach(function(n){if(sel.n[n.id])n.f=Math.min(72,Math.max(8,Math.round(fn(n.f||15))))})},tag)}
 function setEdge(key,fn,tag){var es={};selEdges().forEach(function(i){es[i]=1});if(!Object.keys(es).length)return;
@@ -852,8 +875,8 @@ function connect(a,b){if(a===b||!find(a)||!find(b))return;
   change(function(c){c.edges.push({id:uid(),a:a,b:b})});select(b)}
 /* Delete removes the selection and joins its parents to its children, so the flow stays whole.
    Shift+Delete also removes everything that only hangs under it. */
-function del(deep){commitEdit();var ids=selIds();
-  if(sel.e&&!ids.length){var eid=sel.e;sel.e=null;change(function(c){c.edges=c.edges.filter(function(e){return e.id!==eid})});return}
+function del(deep){commitEdit();var ids=selIds(),cut={},es=selE();es.forEach(function(k){cut[k]=1});
+  if(es.length&&!ids.length){setE([]);change(function(c){c.edges=c.edges.filter(function(e){return !cut[e.id]})});return}
   if(!ids.length)return;var next=L.prim[ids[0]],back={};L.edges.forEach(function(e){if(e.back)back[e.id]=1});
   change(function(c){var gone={};ids.forEach(function(i){gone[i]=1});
     if(deep){var grew=true;while(grew){grew=false;c.nodes.forEach(function(n){if(gone[n.id])return;
@@ -861,20 +884,80 @@ function del(deep){commitEdit();var ids=selIds();
       if(inc.length&&inc.every(function(e){return gone[e.a]})){gone[n.id]=1;grew=true}})}}
     else ids.forEach(function(id){var outs=c.edges.filter(function(e){return e.a===id&&!gone[e.b]}).map(function(e){return e.b}),res=[];
       c.edges.forEach(function(e){if(e.b===id&&!gone[e.a])outs.forEach(function(t){if(t!==e.a)res.push({id:uid(),a:e.a,b:t,c:e.c,w:e.w})});else res.push(e)});c.edges=res});
-    c.nodes=c.nodes.filter(function(n){return !gone[n.id]});c.edges=c.edges.filter(function(e){return !gone[e.a]&&!gone[e.b]})});
+    c.nodes=c.nodes.filter(function(n){return !gone[n.id]});c.edges=c.edges.filter(function(e){return !gone[e.a]&&!gone[e.b]&&!cut[e.id]})});
   select(next&&find(next)?next:null)}
+/* ---------- duplicate, copy and paste ----------
+   grab() takes the selected nodes with their look, notes, to-dos and figures, and the connectors between them. put() sets such a
+   package down again: "home" = next to the originals (under the same parent, after them), "under" = as children of one node,
+   "at" = standing free at a place on the page. */
+function grab(){var c0=chart(),pick={},P={flow:cur,ids:[],nodes:[],edges:[],roots:[],flip:!!L.flip,kin:{}},x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+  c0.nodes.forEach(function(n){var p=L.pos[n.id];if(!sel.n[n.id]||!p)return;pick[n.id]=1;P.ids.push(n.id);P.nodes.push(JSON.parse(JSON.stringify(n)));
+    x0=Math.min(x0,p.x);x1=Math.max(x1,p.x+p.w);y0=Math.min(y0,p.cy-p.h/2);y1=Math.max(y1,p.cy+p.h/2)});
+  if(!P.ids.length)return null;P.box=[r1(x0),r1(y0),r1(x1),r1(y1)];
+  c0.edges.forEach(function(e){if(pick[e.a]&&pick[e.b])P.edges.push({a:e.a,b:e.b,c:e.c,w:e.w,n:e.n||0})});
+  P.ids.forEach(function(id){var pr=L.prim[id],p=L.pos[id];if(pr!==null&&pick[pr])return;var r={id:id,par:pr,x:r1(p.x),y:r1(p.cy)};
+    if(pr)c0.edges.forEach(function(e){if(e.a===pr&&e.b===id){r.c=e.c;r.w=e.w;r.n=e.n||0}});P.roots.push(r)});
+  return P}
+function put(P,how,tag){var map={},L0=L,loose=[],rootOf={},orig={},w=P.box[2]-P.box[0],hh=P.box[3]-P.box[1],off=P.flip?[w+40,0]:[0,hh+ROOTGAP+20],other=P.flow!==cur;
+  P.nodes.forEach(function(n){map[n.id]=uid();orig[n.id]=1});P.roots.forEach(function(r){rootOf[r.id]=r});
+  sel={n:{},e:null};P.nodes.forEach(function(n){sel.n[map[n.id]]=1});
+  change(function(c){var have={},at=-1,top=0,made=[],grp={},pinned=c.nodes.some(function(n){return typeof n.x==="number"}),res,inner;
+    c.nodes.forEach(function(n,k){have[n.id]=n;if(how.home&&(orig[n.id]||P.kin[n.id]))at=k});
+    if(how.at&&!pinned&&c.nodes.length){pinRoots(c,L0);pinned=true}
+    var copies=P.nodes.map(function(n){var q=JSON.parse(JSON.stringify(n)),r=rootOf[n.id],cn=have[n.id];q.id=map[n.id];delete q.x;delete q.y;
+      if(other&&q.figs)q.figs.forEach(function(f){var old=f.id,nid=uid()+uid();f.id=nid;imgGet(old).then(function(src){if(src)imgPut(nid,src)})});   /* in another flow the pictures become that flow's own */
+      if(!r||how.under||(how.home&&r.par&&have[r.par]))return q;
+      if(how.at){q.x=r1(how.at.x-w/2+r.x-P.box[0]);q.y=r1(how.at.y-hh/2+r.y-P.box[1])}
+      else if(cn&&typeof cn.x==="number"){q.x=r1(cn.x+off[0]);q.y=r1(cn.y+off[1])}
+      else if(pinned){q.x=r1(L0.bounds.x0);q.y=r1(L0.bounds.y1+ROOTGAP+20)}
+      if(typeof q.x==="number")loose.push(q.id);return q});
+    if(at>=0)[].splice.apply(c.nodes,[at+1,0].concat(copies));else c.nodes=c.nodes.concat(copies);
+    c.edges.forEach(function(e){top=Math.max(top,e.n||0)});res=c.edges.slice();
+    P.edges.forEach(function(e){var o={id:uid(),a:map[e.a],b:map[e.b]};if(e.c)o.c=e.c;if(e.w)o.w=e.w;made.push([e.n||0,o])});inner=made.map(function(m){return m[1]});
+    P.roots.forEach(function(r){var pa=how.under||(how.home&&r.par&&have[r.par]?r.par:null),k=-1;if(!pa)return;
+      var o={id:uid(),a:pa,b:map[r.id]};if(r.c)o.c=r.c;if(r.w)o.w=r.w;made.push([r.n||0,o]);
+      if(how.home)res.forEach(function(e,i){if(e.a===pa&&(orig[e.b]||P.kin[e.b]||grp[e.b]))k=i});   /* after the originals and after earlier copies of them */
+      if(k>=0)res.splice(k+1,0,o);else res.push(o);grp[o.b]=1});
+    made.sort(function(p,q){return p[0]-q[0]}).forEach(function(m){m[1].n=++top});            /* loops stay loops: the copies keep the order their originals were drawn in */
+    c.edges=res.concat(inner);loose.forEach(function(id){freeSpot(c,id)})},tag);
+  var ids=P.nodes.map(function(n){return map[n.id]});ids.forEach(function(k){P.kin[k]=1});reveal(ids[0]);return ids}
+function duplicate(){var ed=editing;commitEdit();if(ed&&!selIds().length&&find(ed))sel.n[ed]=1;var P=grab();if(!P)return;
+  var n=put(P,{home:1},"dup!").length;toast(n===1?"Duplicated the node":"Duplicated "+n+" nodes")}
+/* what the copy looks like as plain text, for pasting into other programs: one line per node, children indented */
+function outline(P){var kids={},seen={},out=[],name={};P.nodes.forEach(function(n){name[n.id]=String(n.t||"").replace(/\s*\n\s*/g," ")});
+  P.edges.forEach(function(e){(kids[e.a]||(kids[e.a]=[])).push(e.b)});
+  function walk(id,d){if(seen[id])return;seen[id]=1;out.push(new Array(d+1).join("\t")+name[id]);(kids[id]||[]).forEach(function(k){walk(k,d+1)})}
+  P.roots.forEach(function(r){walk(r.id,0)});P.nodes.forEach(function(n){walk(n.id,0)});return out.join("\n")}
+var clip=null,ptr=null,vTimer=0;
+function copyNodes(){var P=grab();if(!P)return null;clip={P:P,json:JSON.stringify(P),text:outline(P),t:Date.now(),again:null};
+  toast((P.ids.length===1?"Copied the node":"Copied "+P.ids.length+" nodes")+". Paste with Ctrl/Cmd+V");return clip}
+function readClip(data,txt){
+  if(data){if(clip&&clip.json===data)return clip.P;
+    try{var P=JSON.parse(data);if(!P||!Array.isArray(P.nodes)||!P.nodes.length||!Array.isArray(P.edges)||!Array.isArray(P.roots)||!Array.isArray(P.box)||P.box.length!==4)return null;
+      P.nodes=P.nodes.filter(function(n){return n&&n.id});P.ids=P.nodes.map(function(n){return n.id});P.kin={};clip={P:P,json:data,text:outline(P),t:0,again:null};return P}catch(err){return null}}
+  return clip&&txt&&txt.replace(/\r/g,"")===clip.text?clip.P:null}
+/* where a paste lands when no node is selected: under the pointer, or in the middle of what you see */
+function spot(){var r=stage.getBoundingClientRect(),W=r.width,np=$("notes");if(!np.hidden&&window.innerWidth>760&&!np.classList.contains("big"))W-=np.offsetWidth+14;
+  return world(ptr||{clientX:r.left+W/2,clientY:r.top+r.height/2})}
+function pasteNodes(P){commitEdit();var ids=selIds(),same=function(a){return !!a&&a.length===ids.length&&a.every(function(k){return sel.n[k]})},how;
+  if(clip&&clip.P===P&&clip.again&&!clip.again.how.at&&same(clip.again.ids)&&(!clip.again.how.under||find(clip.again.how.under)))how=clip.again.how;   /* pasting once more: the same place as before */
+  else if(P.flow===cur&&same(P.ids))how={home:1};                                  /* the originals are still selected: next to them */
+  else if(ids.length===1&&!selE().length)how={under:ids[0]};                       /* one node selected: as its children */
+  else how={at:spot()};
+  var made=put(P,how,"paste!");if(clip&&clip.P===P)clip.again={ids:made,how:how}}
+$("stage").addEventListener("pointermove",function(e){ptr={clientX:e.clientX,clientY:e.clientY}});$("stage").addEventListener("pointerleave",function(){ptr=null});
+document.addEventListener("copy",function(e){if($("app").hidden||$("ask").open||!e.clipboardData)return;var t=e.target;
+  if(t&&t.closest&&t.closest("input,textarea,[contenteditable]"))return;                 /* text in a field is copied as text */
+  var cl=clip&&Date.now()-clip.t<800?clip:copyNodes();if(!cl)return;
+  e.clipboardData.setData("text/plain",cl.text);try{e.clipboardData.setData("application/x-flowboxer",cl.json)}catch(err){}e.preventDefault()});
 /* dropping a dragged node: on another node = it goes under that node; a node without a parent stays where it is dropped;
    otherwise it takes its new place among its siblings. Everything under it comes along. */
 function leadsTo(a,b){var adj={},seen={},stack=[a];L.edges.forEach(function(e){if(!e.back)(adj[e.a]||(adj[e.a]=[])).push(e.b)});
   while(stack.length){var q=stack.pop();if(q===b)return true;if(seen[q])continue;seen[q]=1;(adj[q]||[]).forEach(function(t){stack.push(t)})}return false}
 function nodeAt(w,skip){var ns=chart().nodes;for(var i=ns.length-1;i>=0;i--){var p=L.pos[ns[i].id];
   if(p&&!skip[ns[i].id]&&w.x>=p.x&&w.x<=p.x+p.w&&w.y>=p.cy-p.h/2&&w.y<=p.cy+p.h/2)return ns[i].id}return null}
-function dropNode(id,T,dx,dy){var par=L.prim[id],base=L.pos[id],L0=L;
-  if(T){if(leadsTo(id,T)){toast("That would make a circle. Hold Alt and drag to draw a loop instead.");render();return}
-    change(function(c){if(par)c.edges=c.edges.filter(function(e){return !(e.a===par&&e.b===id)});
-      if(!c.edges.some(function(e){return e.a===T&&e.b===id}))c.edges.push({id:uid(),a:T,b:id});var n=find(id);delete n.x;delete n.y});reveal(id);return}
-  if(par===null){change(function(c){pinRoots(c,L0);var n=find(id);n.x=r1(base.x+dx);n.y=r1(base.cy+dy);
-    /* never leave it lying on top of another tree: take the nearest place where the whole of it is free */
+/* never leave a node without a parent lying on top of another tree: take the nearest place where the whole of its tree is free */
+function freeSpot(c,id){var n=null;c.nodes.forEach(function(q){if(q.id===id)n=q});if(!n||typeof n.x!=="number")return;
     var Lf=layout(c),mine=[],rest=[],Gf=12;
     Lf.ids.forEach(function(k){var q=Lf.pos[k];(Lf.treeOf[k]===id?mine:rest).push([q.x,q.cy-q.h/2,q.x+q.w,q.cy+q.h/2])});
     var free=function(ox,oy){return !mine.some(function(a){return rest.some(function(o){return a[0]+ox<o[2]+Gf&&a[2]+ox>o[0]-Gf&&a[1]+oy<o[3]+Gf&&a[3]+oy>o[1]-Gf})})};
@@ -887,7 +970,12 @@ function dropNode(id,T,dx,dy){var par=L.prim[id],base=L.pos[id],L0=L;
         L2.ids.forEach(function(m){if(mv||L2.treeOf[m]===id)return;var o=L2.pos[m];
           var ox=Math.min(a.x+a.w,o.x+o.w)-Math.max(a.x,o.x)+G,oy=Math.min(a.cy+a.h/2,o.cy+o.h/2)-Math.max(a.cy-a.h/2,o.cy-o.h/2)+G;
           if(ox>0&&oy>0)mv=ox<oy?[(a.x+a.w/2<o.x+o.w/2?-ox:ox),0]:[0,(a.cy<o.cy?-oy:oy)]})});
-      if(!mv)break;n.x=r1(n.x+mv[0]);n.y=r1(n.y+mv[1])}});return}
+      if(!mv)break;n.x=r1(n.x+mv[0]);n.y=r1(n.y+mv[1])}}
+function dropNode(id,T,dx,dy){var par=L.prim[id],base=L.pos[id],L0=L;
+  if(T){if(leadsTo(id,T)){toast("That would make a circle. Hold Alt and drag to draw a loop instead.");render();return}
+    change(function(c){if(par)c.edges=c.edges.filter(function(e){return !(e.a===par&&e.b===id)});
+      if(!c.edges.some(function(e){return e.a===T&&e.b===id}))c.edges.push({id:uid(),a:T,b:id});var n=find(id);delete n.x;delete n.y});reveal(id);return}
+  if(par===null){change(function(c){pinRoots(c,L0);var n=find(id);n.x=r1(base.x+dx);n.y=r1(base.cy+dy);freeSpot(c,id)});return}
   /* among its siblings: by height when the flow runs sideways, by left and right when it runs downwards.
      In a brainstorm a branch of the top node can also be carried over to the other side. */
   var key=function(q){return L.flip?q.x+q.w/2:q.cy},nk=key(base)+(L.flip?dx:dy),mind=L.mode==="mind"&&L.prim[par]===null,ns=null,sibs=L.kids[par];
@@ -950,7 +1038,7 @@ stage.addEventListener("pointermove",function(e){
   else if(drag.type==="link"){var p=L.pos[drag.node],w=world(e),t=$("temp"),sk={};sk[drag.node]=1;
     if(p&&t)t.setAttribute("d","M"+p.port[0]+" "+p.port[1]+"L"+r1(w.x)+" "+r1(w.y));markTarget(nodeAt(w,sk))}
   else if(drag.type==="move"){var w2=world(e);lift={id:drag.node,dx:r1(w2.x-drag.w0.x),dy:r1(w2.y-drag.w0.y)};
-    if(!sel.n[drag.node]||selIds().length>1||sel.e){sel={n:{},e:null};sel.n[drag.node]=1}
+    if(!sel.n[drag.node]||selIds().length>1||selE().length){sel={n:{},e:null};sel.n[drag.node]=1}
     stage.classList.add("panning");render();var over=e.metaKey||e.ctrlKey?nodeAt(w2,L.lifted):null;markTarget(over&&over!==L.prim[drag.node]?over:null)}
   else if(drag.type==="size"){var sn=find(drag.grip);
     if(sn){if(!drag.snap){drag.snap=true;(hist[cur]||(hist[cur]=[])).push(JSON.stringify(chart()));redo[cur]=[];last.tag=""}
@@ -965,8 +1053,10 @@ function endDrag(e){if(!drag)return;var d=drag;drag=null;stage.classList.remove(
     if(d.type==="link"){var sk={};sk[d.node]=1;var to=nodeAt(world(e),sk);if(to){connect(d.node,to);endLink()}}
     else if(d.type==="move"){var skip=L.lifted,dx=lift?lift.dx:0,dy=lift?lift.dy:0;lift=null;L=layout(chart());
       var T=e.metaKey||e.ctrlKey?nodeAt(world(e),skip):null;if(T===L.prim[d.node])T=null;dropNode(d.node,T,dx,dy)}
-    else if(d.type==="box"){var b=boxOf(d,e);if(!d.add)sel={n:{},e:null};sel.e=null;
-      chart().nodes.forEach(function(n){var p=L.pos[n.id];if(p.x<b.x1&&p.x+p.w>b.x0&&p.cy-p.h/2<b.y1&&p.cy+p.h/2>b.y0)sel.n[n.id]=1});render()}
+    else if(d.type==="box"){var b=boxOf(d,e),got=0;if(!d.add)sel={n:{},e:null};
+      chart().nodes.forEach(function(n){var p=L.pos[n.id];if(p.x<b.x1&&p.x+p.w>b.x0&&p.cy-p.h/2<b.y1&&p.cy+p.h/2>b.y0){sel.n[n.id]=1;got++}});
+      if(!got)setE(selE().concat(edgesIn(b)).filter(function(k,i,a){return a.indexOf(k)===i}));   /* a box over connectors only picks those connectors */
+      render()}
     return}
   if(d.port&&!linking){startLink(d.port);return}   /* a click on the dot: the line now follows the pointer until you click the node it should go to */
   if(linking){if(d.node){linking.from=d.node;sel={n:{},e:null};sel.n[d.node]=1;render();linkHint()}else{endLink();render()}return}
@@ -974,8 +1064,8 @@ function endDrag(e){if(!drag)return;var d=drag;drag=null;stage.classList.remove(
   var now=Date.now(),key=d.node||d.edge||"",dbl=lastClick&&now-lastClick.t<450&&lastClick.key===key&&Math.abs(e.clientX-lastClick.x)+Math.abs(e.clientY-lastClick.y)<10;
   lastClick=dbl?null:{t:now,key:key,x:e.clientX,y:e.clientY};
   if(dbl&&!d.add&&!d.edge){if(d.node)startEdit(d.node);else newNode(world(e));return}
-  if(d.node){if(d.add){sel.e=null;if(sel.n[d.node])delete sel.n[d.node];else sel.n[d.node]=1;render()}else select(d.node)}
-  else if(d.edge){sel={n:{},e:d.edge};render()}
+  if(d.node){if(d.add){if(sel.n[d.node])delete sel.n[d.node];else sel.n[d.node]=1;render()}else select(d.node)}
+  else if(d.edge){if(d.add)toggleE(d.edge);else sel={n:{},e:d.edge};render()}
   else select(null)}
 stage.addEventListener("pointerup",endDrag);
 stage.addEventListener("pointercancel",function(){drag=null;lift=null;stage.classList.remove("panning");markTarget(null);render()});
@@ -983,6 +1073,7 @@ document.addEventListener("keyup",function(e){if(e.key===" "){spaceDown=false;st
 window.addEventListener("blur",function(){spaceDown=false;stage.classList.remove("canpan")});
 stage.addEventListener("wheel",function(e){e.preventDefault();cancelAnimationFrame(viewAnim);var k=e.deltaMode===1?16:1,r=stage.getBoundingClientRect();
   if(e.ctrlKey||e.metaKey)zoomAt(e.clientX-r.left,e.clientY-r.top,view.z*Math.exp(-e.deltaY*k*.01));
+  else if(e.shiftKey){view.x-=(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY)*k;applyView()}   /* Shift + wheel: left and right */
   else{view.x-=e.deltaX*k;view.y-=e.deltaY*k;applyView()}},{passive:false});
 document.addEventListener("keydown",function(e){if($("app").hidden||$("ask").open)return;
   if(!$("lb").hidden){if(e.key==="Escape"||e.key==="Enter"||e.key===" "){e.preventDefault();$("lb").hidden=true}return}
@@ -990,6 +1081,7 @@ document.addEventListener("keydown",function(e){if($("app").hidden||$("ask").ope
   if(t!==ed&&t&&/^(INPUT|TEXTAREA|SELECT|BUTTON|SUMMARY|A)$/.test(t.tagName)){if(k==="Escape"||(k==="Enter"&&t.tagName==="INPUT"))t.blur();return}
   if(cmd&&(k==="z"||k==="Z"||k==="y")){e.preventDefault();if(k==="y"||e.shiftKey)redoIt();else undo();return}
   if(cmd&&(k==="b"||k==="B"||k==="i"||k==="I")&&selIds().length){e.preventDefault();toggle(k==="b"||k==="B"?"b":"i");return}
+  if(cmd&&(k==="d"||k==="D")){e.preventDefault();duplicate();return}
   if(editing){
     if(k==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();var a=editing;commitEdit();addSibling(a)}
     else if(k==="Tab"){e.preventDefault();var b=editing;commitEdit();addChild(b)}
@@ -1003,6 +1095,8 @@ document.addEventListener("keydown",function(e){if($("app").hidden||$("ask").ope
   if(k==="Escape"){if(linking){endLink();render()}else select(null);return}
   if(k==="F2"){if(id)startEdit(id);return}
   if(k.indexOf("Arrow")===0){e.preventDefault();if(e.altKey&&id)moveSib(id,k==="ArrowUp"||k==="ArrowLeft"?-1:1);else nav(k);return}
+  if(cmd&&!e.shiftKey&&(k==="c"||k==="C")){copyNodes();return}                 /* the browser's own copy follows and fills the clipboard */
+  if(cmd&&!e.shiftKey&&(k==="v"||k==="V")){clearTimeout(vTimer);vTimer=setTimeout(function(){vTimer=0;if(clip)pasteNodes(clip.P)},90);return}   /* in case the browser sends no paste */
   if(cmd&&(k==="a"||k==="A")){e.preventDefault();sel={n:{},e:null};chart().nodes.forEach(function(n){sel.n[n.id]=1});render();return}
   if(!cmd&&k.length===1&&k!==" "&&id)startEdit(id)   /* the browser then types the character into the node */
 });
@@ -1082,8 +1176,8 @@ function renderFlows(){var box=$("tree");if(box.querySelector(".pname"))return; 
       real&&h("button",{type:"button",class:"pact",title:"Rename this project","aria-label":"Rename "+p.name,text:"\u270E",onclick:function(){renameProject(p.id)}}),
       real&&h("button",{type:"button",class:"pact rm",title:"Remove this project (its flows are kept)","aria-label":"Remove "+p.name,text:"\u00D7",onclick:function(){removeProject(p.id)}})]);
     var list=h("div",{class:"plist"});
-    ids.forEach(function(id){list.appendChild(h("button",{type:"button",class:"frow","data-id":id,"aria-current":id===cur?"true":null,title:charts[id].name,text:charts[id].name,
-      onclick:function(e){if(e.detail===0)openChart(id)}}))});   /* the mouse opens a flow on release (below); this is for the keyboard */
+    ids.forEach(function(id){list.appendChild(h("button",{type:"button",class:"frow","data-id":id,"aria-current":id===cur?"true":null,text:charts[id].name,
+      title:charts[id].name+"\nDouble-click to rename",onclick:function(e){if(e.detail===0)openChart(id)}}))});   /* the mouse opens a flow on release (below); this is for the keyboard */
     if(!ids.length)list.appendChild(h("p",{class:"pnone",text:real?"Empty. Drag a flow here.":"Nothing here."}));
     g.appendChild(row);g.appendChild(list);box.appendChild(g)});
   if(!projects.list.length)box.appendChild(h("p",{class:"sidetip",text:"Make a project with + Project, then drag flows into it."}));
@@ -1100,6 +1194,16 @@ function removeProject(pid){var ids=Object.keys(charts).filter(function(id){retu
     projects.list=projects.list.filter(function(q){return q.id!==pid});delete closed[pid];ls("fb:closed",closed);saveProjects();renderFlows()})}
 function moveFlow(id,pid){var c=charts[id];if(!c||projOf(c)===pid)return;if(pid)c.p=pid;else delete c.p;delete c.ex;c.updated=Date.now();persist(id);
   if(closed[pid||"-"]){delete closed[pid||"-"];ls("fb:closed",closed)}renderFlows();toast("Moved to "+(pid?"\u201c"+projName(pid)+"\u201d":"Unsorted"))}
+/* a double click on a flow in the list: type a new name right there, without opening the flow */
+function renameFlow(id){var r=$("tree").querySelector('.frow[data-id="'+id+'"]');if(!r||!charts[id]||$("tree").querySelector(".pname"))return;commitEdit();
+  var inp=h("input",{type:"text",class:"pname fname",maxlength:"80","aria-label":"Name of the flow",spellcheck:"false"}),done=false,keep=true;inp.value=charts[id].name;
+  function end(){if(done)return;done=true;var v=inp.value.trim(),c=charts[id];inp.remove();
+    if(keep&&v&&c&&v!==c.name){if(id===cur){change(function(q){q.name=v},"name!");$("title").value=v}else{c.name=v;c.updated=Date.now();delete c.ex;persist(id)}}
+    renderFlows()}
+  inp.addEventListener("keydown",function(e){if(e.key==="Escape")keep=false});inp.addEventListener("blur",end);
+  r.style.display="none";r.parentNode.insertBefore(inp,r);inp.focus();inp.select()}
+$("tree").addEventListener("keydown",function(e){var r=e.target.closest&&e.target.closest(".frow");if(r&&e.key==="F2"){e.preventDefault();renameFlow(r.getAttribute("data-id"))}});
+var fclick={id:null,t:0,timer:0};
 $("snew").onclick=function(){newChart("")};$("sproj").onclick=addProject;$("sopen").onclick=function(){$("ofile").click()};
 /* a flow in the list: a click opens it, dragging it onto a project (or onto Unsorted) moves it there */
 function dropAt(x,y){var el=document.elementFromPoint(x,y);return el&&el.closest?el.closest("#tree .proj"):null}
@@ -1113,7 +1217,10 @@ window.addEventListener("pointermove",function(e){if(!fdrag)return;
   fdrag.ghost.style.left=(e.clientX+12)+"px";fdrag.ghost.style.top=(e.clientY+10)+"px";
   var g=dropAt(e.clientX,e.clientY);markDrop(g&&charts[fdrag.id]&&g.getAttribute("data-proj")!==projOf(charts[fdrag.id])?g:null)});
 window.addEventListener("pointerup",function(e){var d=endFlowDrag();if(!d||!charts[d.id])return;
-  if(!d.on){var r=e.target.closest&&e.target.closest(".frow");if(r&&r.getAttribute("data-id")===d.id&&d.id!==cur)openChart(d.id);return}
+  if(!d.on){var r=e.target.closest&&e.target.closest(".frow"),now=Date.now();if(!r||r.getAttribute("data-id")!==d.id)return;
+    if(fclick.id===d.id&&now-fclick.t<450){clearTimeout(fclick.timer);fclick={id:null,t:0,timer:0};renameFlow(d.id);return}   /* second click: rename */
+    clearTimeout(fclick.timer);   /* first click: open it, after the short moment in which a second click could still follow */
+    fclick={id:d.id,t:now,timer:d.id===cur?0:setTimeout(function(){if(charts[d.id]&&d.id!==cur&&!$("tree").querySelector(".pname"))openChart(d.id)},230)};return}
   var g=dropAt(e.clientX,e.clientY);if(g)moveFlow(d.id,g.getAttribute("data-proj"))});
 window.addEventListener("pointercancel",endFlowDrag);
 function openChart(id,keepView){commitEdit();if(cur!==id){shown=null;cancelAnimationFrame(anim);anim=0}cur=id;sel={n:{},e:null};lsRaw("fb:cur",id);$("title").value=chart().name;L=layout(chart());
