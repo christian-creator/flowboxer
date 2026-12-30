@@ -51,7 +51,7 @@ kbd{font:500 11px var(--mono);border:1px solid var(--line);border-radius:4px;pad
 .brand{font:700 20px/1 var(--display);letter-spacing:-.01em;display:flex;align-items:center;gap:9px}
 .brand i{width:14px;height:14px;border:2.5px solid var(--accent);border-radius:4px;display:block}
 .ver{font:400 11px var(--mono);color:var(--muted);letter-spacing:0;align-self:flex-end;margin-bottom:1px}
-#title{font-weight:600;font-size:16px;border:1px solid transparent;border-radius:8px;padding:6px 9px;width:230px;min-width:0;background:transparent;margin-left:6px}
+#title{font-weight:600;font-size:16px;border:1px solid transparent;border-radius:8px;padding:6px 9px;flex:1 1 110px;max-width:230px;width:110px;min-width:0;background:transparent;margin-left:6px}
 #title:hover{border-color:var(--line)}
 #title:focus{border-color:var(--accent);outline:2px solid var(--accent-soft)}
 .btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 11px;font-weight:500;white-space:nowrap}
@@ -117,6 +117,21 @@ kbd{font:500 11px var(--mono);border:1px solid var(--line);border-radius:4px;pad
 .ghost{position:fixed;z-index:50;pointer-events:none;background:var(--ink);color:#fff;border-radius:8px;padding:5px 10px;font-size:13px;max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 8px 22px rgba(0,0,0,.25)}
 body.fdrag,body.fdrag *{cursor:grabbing!important}
 @media (max-width:760px){.side{position:absolute;left:0;top:0;bottom:0;z-index:9;box-shadow:0 12px 32px rgba(0,0,0,.16)}}
+/* sharing: the menu, and the page a visitor sees through a view-only link */
+.sharebox{width:300px;padding:6px 8px 8px!important}
+.sharebox p{margin:4px 4px 8px;font-size:13px;line-height:1.45;color:var(--muted)}
+.sharebox input{width:100%;border:1px solid var(--line);border-radius:7px;padding:6px 8px;font:12px var(--mono);background:var(--hover);margin-bottom:4px}
+.sharebox button.stop{color:var(--danger)}
+.vbadge{display:none;font:500 12px var(--mono);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:4px 10px;white-space:nowrap}
+.viewing .vbadge{display:block}
+.viewing #bflows,.viewing #lay,.viewing #bundo,.viewing #bredo,.viewing #status,.viewing #shr,.viewing #bdelflow,.viewing #acct,.viewing #side,.viewing #selbar,.viewing #ztidy,.viewing #xjson,.viewing #exp hr,
+.viewing .port,.viewing .grip,.viewing .via,.viewing #tadd,.viewing #fadd,.viewing #fadd+small,.viewing .fig button,.viewing #todos .tx,.viewing .hint.edit{display:none!important}
+.hint.look{display:none}.viewing .hint.look{display:block}
+.viewing #title{pointer-events:none;border-color:transparent;background:none}
+.viewing #world .node{cursor:pointer}
+.vmsg{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;color:var(--muted)}
+.vmsg b{font:700 22px var(--display);color:var(--ink)}
+.vmsg a{color:var(--accent);font-weight:600}
 /* the question before something is deleted */
 .ask{border:1px solid var(--line);border-radius:14px;padding:22px 22px 18px;width:min(400px,calc(100vw - 32px));box-shadow:0 20px 60px rgba(0,0,0,.2);color:var(--ink)}
 .ask::backdrop{background:rgba(23,32,29,.32)}
@@ -216,6 +231,7 @@ body.fdrag,body.fdrag *{cursor:grabbing!important}
 .zoom button:hover{background:var(--hover)}
 .zoom span{font:400 11px var(--mono);color:var(--muted);min-width:42px;text-align:center}
 .hint{position:absolute;left:16px;bottom:14px;margin:0;max-width:calc(100% - 300px);color:var(--muted);font-size:12.5px;line-height:1.9;pointer-events:none}
+@media (max-width:1240px){.status{font-size:0;gap:0}.top .ver{display:none}}   /* a narrow window: the status is only its dot, so the top bar stays one line */
 @media (max-width:760px){.hint{display:none}#title{flex:1;width:120px}.top{gap:8px}.spacer{display:none}.status{font-size:0;gap:0;margin-left:auto}}
 .banner{position:absolute;left:50%;top:64px;transform:translateX(-50%);z-index:6;background:#fff7e0;border:1px solid #e6c873;border-radius:10px;padding:10px 14px;max-width:min(560px,calc(100% - 24px));font-size:14px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:30;background:var(--ink);color:#fff;border-radius:10px;padding:10px 16px;box-shadow:0 10px 28px rgba(0,0,0,.2);font-size:14px;max-width:calc(100vw - 32px)}
@@ -235,6 +251,7 @@ body.fdrag,body.fdrag *{cursor:grabbing!important}
   </form>
 </div>
 
+<div class="vmsg" id="vmsg" hidden><div class="brand"><i></i>Flowboxer</div><b id="vmt"></b><span id="vmd"></span><a id="vml" href="./">Open Flowboxer</a></div>
 <div id="app" hidden>
   <header class="top">
     <div class="brand"><i></i>Flowboxer<span class="ver"></span></div>
@@ -250,6 +267,15 @@ body.fdrag,body.fdrag *{cursor:grabbing!important}
     <button type="button" class="btn" id="bnotes" aria-pressed="true" title="Show or hide the notes of the selected node">Notes</button>
     <span class="spacer"></span>
     <div class="status" id="status" data-s="saving" role="status">Loading</div>
+    <span class="vbadge" title="You are looking at a shared flow. Nothing you do here changes it.">View only</span>
+    <details class="menu right" id="shr"><summary>Share</summary><div class="sharebox">
+      <p id="shmsg"></p>
+      <input type="text" id="shlink" readonly aria-label="Link to this flow" hidden>
+      <button type="button" id="shmake" hidden>Create a view-only link</button>
+      <button type="button" id="shcopy" hidden>Copy the link</button>
+      <button type="button" id="shupd" hidden>Update it to the flow as it is now</button>
+      <button type="button" class="stop" id="shstop" hidden>Stop sharing</button>
+    </div></details>
     <details class="menu right" id="exp"><summary>Export</summary><div>
       <button type="button" id="xpng">Picture (.png)</button>
       <button type="button" id="xsvg">Vector picture (.svg)</button>
@@ -344,7 +370,8 @@ body.fdrag,body.fdrag *{cursor:grabbing!important}
     </aside>
     <div class="linkhint" id="linkhint" hidden role="status"></div>
     <div class="banner" id="banner" hidden role="alert"></div>
-    <p class="hint"><kbd>Tab</kbd> child &nbsp; <kbd>Enter</kbd> sibling &nbsp; type to write &nbsp; drag on the page to select &nbsp; <kbd>Space</kbd>+drag to move the page &nbsp; drag a node to move it &nbsp; drag its dot to connect &nbsp; <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>D</kbd> duplicate</p>
+    <p class="hint look">Drag to move around &nbsp; <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+scroll to zoom &nbsp; click a node to read its notes</p>
+    <p class="hint edit"><kbd>Tab</kbd> child &nbsp; <kbd>Enter</kbd> sibling &nbsp; type to write &nbsp; drag on the page to select &nbsp; <kbd>Space</kbd>+drag to move the page &nbsp; drag a node to move it &nbsp; drag its dot to connect &nbsp; <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>D</kbd> duplicate</p>
     <div class="zoom"><button type="button" id="zout" aria-label="Zoom out">&minus;</button><span id="zpct">100%</span><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zfit" title="Show the whole flow">Fit</button><button type="button" id="ztidy" title="Put every node back in automatic order">Tidy</button></div>
   </div>
   </div>
@@ -364,7 +391,7 @@ var r1=function(n){return Math.round(n*10)/10};
 function h(tag,attrs,kids){var e=document.createElement(tag);for(var k in attrs||{}){var v=attrs[k];if(v==null||v===false)continue;
   if(k==="class")e.className=v;else if(k==="text")e.textContent=v;else if(k.slice(0,2)==="on")e.addEventListener(k.slice(2),v);else e.setAttribute(k,v===true?"":v);}
   (kids||[]).forEach(function(c){if(c)e.appendChild(c)});return e}
-var VERSION="0.15";
+var VERSION="0.16";
 [].forEach.call(document.querySelectorAll(".ver"),function(e){e.textContent="v"+VERSION});
 
 /* ---------- look of the chart (one place, used for the screen, the .svg and the .png) ---------- */
@@ -631,6 +658,7 @@ function worldSVG(c,Lx,live){var s="";
   return s}
 
 /* ---------- state ---------- */
+var VIEW=false;   /* true while a visitor looks at a shared flow: every way of changing or storing something is shut */
 var charts={},cur=null,L=null,sel={n:{},e:null},view={x:60,y:80,z:1},editing=null,fresh=null,freshFrom=null,lift=null;
 function chart(){return charts[cur]}
 function find(id){var ns=chart().nodes;for(var i=0;i<ns.length;i++)if(ns[i].id===id)return ns[i];return null}
@@ -709,7 +737,8 @@ function syncNotes(){var id=one(),n=id&&find(id),box=$("notes"),ta=$("ntext"),bi
   $("ntitle").textContent=n.t.replace(/\n/g," ")||"Node";
   if(noteFor!==id||document.activeElement!==ta)ta.value=n.note||"";noteFor=id;
   ta.style.height="auto";ta.style.height=Math.max(110,ta.scrollHeight)+"px";
-  var td=n.todo||[],fg=n.figs||[],ts=id+"|"+td.length,fs=id+"|"+fg.map(function(q){return q.id}).join(",");
+  var td=n.todo||[],fg=n.figs||[];if(VIEW){$("todos").parentNode.hidden=!td.length;$("figs").parentNode.hidden=!fg.length}
+  var ts=id+"|"+td.length,fs=id+"|"+fg.map(function(q){return q.id}).join(",");
   if(ts!==todoSig){todoSig=ts;drawTodos(id,td)}
   [].forEach.call($("todos").children,function(li,i){var q=td[i]||{},cb=li.querySelector("input[type=checkbox]"),ti=li.querySelector(".ti");
     li.className=q.d?"done":"";cb.checked=!!q.d;if(document.activeElement!==ti)ti.value=q.t||""});
@@ -724,6 +753,7 @@ function todoEdit(id,fn,tag){change(function(){var n=find(id);if(!n)return;var a
 function focusTodo(i){var t=document.querySelectorAll("#todos .ti")[i];if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length)}}
 function drawTodos(id,td){var ul=$("todos");ul.textContent="";td.forEach(function(q,i){
   var cb=h("input",{type:"checkbox","aria-label":"Done"}),ti=h("input",{type:"text",class:"ti",placeholder:"To do",maxlength:"300","aria-label":"To-do "+(i+1)});
+  if(VIEW){cb.disabled=true;ti.readOnly=true}
   cb.addEventListener("change",function(){todoEdit(id,function(a){if(a[i]){if(cb.checked)a[i].d=1;else delete a[i].d}},"todo!")});
   ti.addEventListener("input",function(){var v=ti.value;todoEdit(id,function(a){if(a[i])a[i].t=v},"todo:"+id+":"+i)});
   ti.addEventListener("keydown",function(e){e.stopPropagation();
@@ -738,7 +768,7 @@ $("tadd").onclick=function(){var id=noteFor;if(!id)return;todoEdit(id,function(a
 var IMG={},idbP=null,imgq={};
 function idb(){if(!idbP)idbP=new Promise(function(res){try{var rq=indexedDB.open("flowboxer",1);rq.onupgradeneeded=function(){rq.result.createObjectStore("img")};rq.onsuccess=function(){res(rq.result)};rq.onerror=function(){res(null)}}catch(e){res(null)}});return idbP}
 function idbGet(k){return idb().then(function(db){if(!db)return null;return new Promise(function(res){try{var rq=db.transaction("img").objectStore("img").get(k);rq.onsuccess=function(){res(rq.result||null)};rq.onerror=function(){res(null)}}catch(e){res(null)}})})}
-function idbSet(k,v){return idb().then(function(db){if(!db)return;return new Promise(function(res){try{var tx=db.transaction("img","readwrite");tx.objectStore("img").put(v,k);tx.oncomplete=function(){res()};tx.onerror=tx.onabort=function(){res()}}catch(e){res()}})})}
+function idbSet(k,v){if(VIEW)return Promise.resolve();return idb().then(function(db){if(!db)return;return new Promise(function(res){try{var tx=db.transaction("img","readwrite");tx.objectStore("img").put(v,k);tx.oncomplete=function(){res()};tx.onerror=tx.onabort=function(){res()}}catch(e){res()}})})}
 function imgUp(id){var src=IMG[id];if(!remote||!src)return;imgq[id]=1;ls("fb:imgq",imgq);pending++;status();
   remote.sb.from("flow_docs").upsert({user_id:remote.uid,key:"img:"+id,data:{src:src},updated_at:new Date().toISOString()},{onConflict:"user_id,key"})
     .then(function(r){if(r.error)throw r.error;delete imgq[id];ls("fb:imgq",imgq)}).catch(function(e){failed=true;tableHint(e);console.error("Picture not saved",e)})
@@ -756,7 +786,7 @@ function shrink(blob){return new Promise(function(res,rej){var url=URL.createObj
     if(src.length>1400000)src=cv.toDataURL("image/jpeg",.7);
     res({src:src,w:w,h:hh})};
   im.onerror=function(){URL.revokeObjectURL(url);rej()};im.src=url})}
-function addFigure(id,blob){shrink(blob).then(function(r){if(!find(id))return;var fid=uid()+uid();imgPut(fid,r.src);notesOn=true;
+function addFigure(id,blob){if(VIEW)return;shrink(blob).then(function(r){if(!find(id))return;var fid=uid()+uid();imgPut(fid,r.src);notesOn=true;
   change(function(){var n=find(id);(n.figs||(n.figs=[])).push({id:fid,w:r.w,h:r.h})},"fig!");toast("Figure added")},function(){toast("That picture could not be read")})}
 function drawFigs(id,fg){var box=$("figs");box.textContent="";fg.forEach(function(f,i){var im=h("img",{alt:"Figure "+(i+1)});
   imgGet(f.id).then(function(src){if(src)im.src=src;else im.alt="This picture is not on this device"});
@@ -770,7 +800,7 @@ $("ffile").onchange=function(){var id=noteFor;[].forEach.call(this.files,functio
   nb.addEventListener("dragleave",function(){nb.classList.remove("drop")});
   nb.addEventListener("drop",function(e){e.preventDefault();nb.classList.remove("drop");var id=noteFor;[].forEach.call(e.dataTransfer.files||[],function(f){if(id&&/^image\//.test(f.type))addFigure(id,f)})})})($("notes"));
 /* Ctrl/Cmd+V with a picture on the clipboard: it goes into the notes of the selected node */
-document.addEventListener("paste",function(e){if($("app").hidden||$("ask").open)return;var items=(e.clipboardData&&e.clipboardData.items)||[],files=[],t=e.target;
+document.addEventListener("paste",function(e){if($("app").hidden||$("ask").open||VIEW)return;var items=(e.clipboardData&&e.clipboardData.items)||[],files=[],t=e.target;
   clearTimeout(vTimer);vTimer=0;
   if(e.clipboardData&&!(t&&t.closest&&t.closest("input,textarea,[contenteditable]"))){var data="",txt="";      /* copied nodes: put them into the flow */
     try{data=e.clipboardData.getData("application/x-flowboxer");txt=e.clipboardData.getData("text/plain")}catch(err){}
@@ -792,7 +822,7 @@ function toast(t){var old=document.querySelector(".toast");if(old)old.remove();v
 
 /* ---------- changes, undo and redo. Every change keeps what the flow looked like just before it; a burst of typing counts as one step. ---------- */
 var hist={},redo={},last={tag:"",cur:null,t:0};
-function change(fn,tag){var c=chart(),hs=hist[cur]||(hist[cur]=[]),now=Date.now();
+function change(fn,tag){if(VIEW)return;var c=chart(),hs=hist[cur]||(hist[cur]=[]),now=Date.now();
   /* a burst of typing counts as one step to undo; a tag ending in "!" is always a step of its own */
   if(!(tag&&tag.slice(-1)!=="!"&&last.tag===tag&&last.cur===cur&&now-last.t<1500)){hs.push(JSON.stringify(c));if(hs.length>100)hs.shift()}
   last={tag:tag||"",cur:cur,t:now};redo[cur]=[];
@@ -830,7 +860,7 @@ function placeEditor(){if(!editing||!L)return;var p=(D&&D[editing])||L.pos[editi
   var n=find(editing);ta.style.font=(n.i?"italic ":"")+(n.b?"700 ":"500 ")+(p.f*z)+"px/"+(p.lh*z)+"px "+FAMILY;ta.style.padding=(PADY*z)+"px "+(padOf(n)*z)+"px";
   ta.style.textAlign=n.al==="l"?"left":n.al==="r"?"right":"center";ta.style.whiteSpace=n.wd?"pre-wrap":"pre";ta.style.overflowWrap=n.wd?"anywhere":"normal";
   if(n.wd&&ta.scrollHeight>ta.clientHeight+2)ta.style.height=ta.scrollHeight+"px"}   /* (should the browser break a line one word earlier than expected, nothing is cut off while typing) */
-function startEdit(id){if(editing&&editing!==id)commitEdit();if(!find(id))return;
+function startEdit(id){if(VIEW)return;if(editing&&editing!==id)commitEdit();if(!find(id))return;
   sel={n:{},e:null};sel.n[id]=1;editing=id;var ta=$("editor");ta.hidden=false;ta.value=find(id).t;render();reveal(id);
   ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)}
 /* discard=true (Escape or clicking away): a node that was only just added and never written in is taken away again */
@@ -853,7 +883,7 @@ function setSize(fn,tag){if(!selIds().length)return;change(function(c){c.nodes.f
 function setEdge(key,fn,tag){var es={};selEdges().forEach(function(i){es[i]=1});if(!Object.keys(es).length)return;
   change(function(c){c.edges.forEach(function(e){if(es[e.id])e[key]=fn(e[key])})},tag)}
 function anyPinned(){return chart().nodes.some(function(n){return typeof n.x==="number"})}
-function newNode(at){var n={id:uid(),t:""};commitEdit();
+function newNode(at){if(VIEW)return;var n={id:uid(),t:""};commitEdit();
   if(at){n.x=r1(at.x-MINW/2);n.y=r1(at.y)}                                               /* double click: right there */
   else if(anyPinned()&&chart().nodes.length){n.x=r1(L.bounds.x0);n.y=r1(L.bounds.y1+ROOTGAP+20)}  /* otherwise under everything */
   change(function(c){c.nodes.push(n)});added(n,null)}
@@ -946,7 +976,7 @@ function pasteNodes(P){commitEdit();var ids=selIds(),same=function(a){return !!a
   else how={at:spot()};
   var made=put(P,how,"paste!");if(clip&&clip.P===P)clip.again={ids:made,how:how}}
 $("stage").addEventListener("pointermove",function(e){ptr={clientX:e.clientX,clientY:e.clientY}});$("stage").addEventListener("pointerleave",function(){ptr=null});
-document.addEventListener("copy",function(e){if($("app").hidden||$("ask").open||!e.clipboardData)return;var t=e.target;
+document.addEventListener("copy",function(e){if($("app").hidden||$("ask").open||!e.clipboardData||VIEW)return;var t=e.target;
   if(t&&t.closest&&t.closest("input,textarea,[contenteditable]"))return;                 /* text in a field is copied as text */
   var cl=clip&&Date.now()-clip.t<800?clip:copyNodes();if(!cl)return;
   e.clipboardData.setData("text/plain",cl.text);try{e.clipboardData.setData("application/x-flowboxer",cl.json)}catch(err){}e.preventDefault()});
@@ -1009,7 +1039,7 @@ function nav(k){var id=one();if(!id){var first=chart().nodes[0];if(first)select(
   if(best)select(best)}
 
 /* ---------- mouse, touch and keys ---------- */
-var stage=$("stage"),drag=null,lastClick=null,spaceDown=false;
+var stage=$("stage"),drag=null,lastClick=null,spaceDown=false,lastZoom=0;
 function hitAt(e,attr){var el=document.elementFromPoint(e.clientX,e.clientY);el=el&&el.closest&&el.closest("["+attr+"]");return el?el.getAttribute(attr):null}
 function world(e){var r=stage.getBoundingClientRect();return {x:(e.clientX-r.left-view.x)/view.z,y:(e.clientY-r.top-view.y)/view.z}}
 /* Dragging on the page draws a box that selects what it touches (with Shift or Cmd/Ctrl it adds to the selection).
@@ -1022,6 +1052,7 @@ stage.addEventListener("pointerdown",function(e){if((e.button!==0&&e.button!==1)
   var node=hitAt(e,"data-id"),edge=hitAt(e,"data-edge"),port=hitAt(e,"data-link"),via=hitAt(e,"data-via"),grip=hitAt(e,"data-size");
   if(linking&&node&&linking.from&&node!==linking.from&&e.button===0){connect(linking.from,node);endLink();e.preventDefault();return}
   var type=e.button===1||spaceDown?"pan":via?"via":grip?"size":linking?(node?"link":"pan"):e.shiftKey?"box":node?(e.altKey||port?"link":"move"):e.pointerType==="touch"?"pan":"box";
+  if(VIEW){type="pan";port=via=grip=null}   /* a visitor can look around and click, nothing more */
   drag={type:type,x:e.clientX,y:e.clientY,vx:view.x,vy:view.y,w0:world(e),moved:false,node:node,edge:edge,port:port,via:via,grip:grip,w0n:grip&&L.pos[grip]?L.pos[grip].w:0,add:e.shiftKey||e.metaKey||e.ctrlKey};
   try{stage.setPointerCapture(e.pointerId)}catch(err){}e.preventDefault()});
 function boxOf(d,e){var w=world(e);return {x0:Math.min(d.w0.x,w.x),y0:Math.min(d.w0.y,w.y),x1:Math.max(d.w0.x,w.x),y1:Math.max(d.w0.y,w.y)}}
@@ -1072,13 +1103,18 @@ stage.addEventListener("pointercancel",function(){drag=null;lift=null;stage.clas
 document.addEventListener("keyup",function(e){if(e.key===" "){spaceDown=false;stage.classList.remove("canpan")}});
 window.addEventListener("blur",function(){spaceDown=false;stage.classList.remove("canpan")});
 stage.addEventListener("wheel",function(e){e.preventDefault();cancelAnimationFrame(viewAnim);var k=e.deltaMode===1?16:1,r=stage.getBoundingClientRect();
-  if(e.ctrlKey||e.metaKey)zoomAt(e.clientX-r.left,e.clientY-r.top,view.z*Math.exp(-e.deltaY*k*.01));
+  if(e.ctrlKey||e.metaKey){var dy=e.deltaY*k,now=Date.now(),f;if(!dy)return;
+    if(e.ctrlKey&&!e.metaKey&&Math.abs(dy)<25)f=Math.exp(-dy*.01);                    /* a pinch on a trackpad: follows the fingers */
+    else if(now-lastZoom>80)f=dy<0?1.1:1/1.1;                                         /* one notch of the wheel: 10% in or out */
+    else f=Math.max(1/1.1,Math.min(1.1,Math.exp(-dy*.002)));                          /* a stream of scroll events: smooth, never more than 10% at once */
+    lastZoom=now;zoomAt(e.clientX-r.left,e.clientY-r.top,view.z*f)}
   else if(e.shiftKey){view.x-=(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY)*k;applyView()}   /* Shift + wheel: left and right */
   else{view.x-=e.deltaX*k;view.y-=e.deltaY*k;applyView()}},{passive:false});
 document.addEventListener("keydown",function(e){if($("app").hidden||$("ask").open)return;
   if(!$("lb").hidden){if(e.key==="Escape"||e.key==="Enter"||e.key===" "){e.preventDefault();$("lb").hidden=true}return}
   var t=e.target,ed=$("editor"),k=e.key,cmd=e.metaKey||(e.ctrlKey&&!e.altKey);
   if(t!==ed&&t&&/^(INPUT|TEXTAREA|SELECT|BUTTON|SUMMARY|A)$/.test(t.tagName)){if(k==="Escape"||(k==="Enter"&&t.tagName==="INPUT"))t.blur();return}
+  if(VIEW){if(k===" "){e.preventDefault();spaceDown=true;stage.classList.add("canpan")}else if(k==="Escape")select(null);else if(k.indexOf("Arrow")===0){e.preventDefault();nav(k)}return}
   if(cmd&&(k==="z"||k==="Z"||k==="y")){e.preventDefault();if(k==="y"||e.shiftKey)redoIt();else undo();return}
   if(cmd&&(k==="b"||k==="B"||k==="i"||k==="I")&&selIds().length){e.preventDefault();toggle(k==="b"||k==="B"?"b":"i");return}
   if(cmd&&(k==="d"||k==="D")){e.preventDefault();duplicate();return}
@@ -1102,7 +1138,7 @@ document.addEventListener("keydown",function(e){if($("app").hidden||$("ask").ope
 });
 /* buttons never take the keyboard away from the canvas */
 $("app").addEventListener("mousedown",function(e){if(e.target.closest("button,summary"))e.preventDefault()});
-function closeMenus(except){["lay","exp","acct"].forEach(function(id){if($(id)!==except)$(id).open=false})}
+function closeMenus(except){["lay","shr","exp","acct"].forEach(function(id){if($(id)!==except)$(id).open=false})}
 document.addEventListener("mousedown",function(e){var m=e.target.closest&&e.target.closest("details.menu");closeMenus(m)});
 window.addEventListener("resize",function(){if(L)applyView()});
 
@@ -1229,11 +1265,51 @@ function newChart(pid){var id=uid();charts[id]=normChart({name:"Untitled flow",u
   if(pid&&closed[pid]){delete closed[pid];ls("fb:closed",closed)}openChart(id);persist(id);
   var t=$("title");t.focus();t.select()}
 function deleteChart(){var id=cur,c=chart();if(!c)return;
+  if(remote)remote.sb.from("flow_shares").delete().eq("flow",id).then(function(){},function(){});   /* its view-only link goes with it */
   delete charts[id];delete unsynced[id];delete hist[id];delete redo[id];saveLocal();
   if(remote)figIds(c).forEach(function(fid){remote.sb.from("flow_docs").delete().eq("key","img:"+fid).then(function(){},function(){})});
   if(remote){pending++;status();remote.sb.from("flow_docs").delete().eq("key",id).then(function(r){if(r.error)throw r.error;failed=false}).catch(function(e){failed=true;console.error("Delete failed",e)})
     .then(function(){pending=Math.max(0,pending-1);status()})}
   var next=newest();if(next)openChart(next);else{var s=starter();charts[s.id]=s;openChart(s.id)}}
+
+/* ---------- sharing ----------
+   A share is a copy of the flow as it is at that moment, with its pictures, kept in the table flow_shares under a long random code.
+   The link is this page with ?share=<code>. A visitor needs no account: the database hands out a share only to who knows its code. */
+var share=null;
+function shareCode(){var a=new Uint8Array(24),s="",abc="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";(window.crypto||window.msCrypto).getRandomValues(a);
+  for(var i=0;i<a.length;i++)s+=abc.charAt(a[i]%abc.length);return s}
+function shareLink(id){return location.origin+location.pathname+"?share="+id}
+function shareShow(msg){var on=!!share,can=!!remote;$("shmsg").textContent=msg||(on?"Anyone with this link can look at this flow, without an account. They cannot change it. It shows the flow as it was on "+new Date(share.updated_at).toLocaleString([], {dateStyle:"medium",timeStyle:"short"})+".":"Make a link that lets anyone look at this flow, without an account. They cannot change it.");
+  $("shlink").hidden=!on;if(on)$("shlink").value=shareLink(share.id);$("shmake").hidden=!can||on||!!msg;$("shcopy").hidden=$("shupd").hidden=$("shstop").hidden=!on}
+function shareErr(e){var m=(e&&(e.message||"")+" "+(e.code||""))||"";share=null;
+  shareShow(/flow_shares|schema cache|PGRST205|42P01|does not exist/i.test(m)?"Sharing is not set up in your database yet. Run the sharing part of setup.sql once in the Supabase SQL Editor (README.md has the steps).":"That did not work. Check your connection and try again.")}
+function shareData(){commitEdit();var c=JSON.parse(JSON.stringify(chart()));delete c.p;delete c.ex;
+  return withImages(figIds(c)).then(function(im){return {app:"flowboxer",appVersion:VERSION,kind:"share",flow:c,images:im}})}
+function shareLoad(){var id=cur;share=null;if(!remote){shareShow("Sharing needs an account. This copy keeps everything in this browser only.");return}
+  shareShow("Looking...");remote.sb.from("flow_shares").select("id,updated_at").eq("flow",id).then(function(r){if(r.error)throw r.error;if(cur!==id)return;
+    share=r.data&&r.data[0]?{id:r.data[0].id,updated_at:r.data[0].updated_at}:null;shareShow()}).catch(shareErr)}
+$("shr").addEventListener("toggle",function(){if(this.open)shareLoad()});
+$("shmake").onclick=function(){var id=cur,code=shareCode(),now=new Date().toISOString();shareShow("Making the link...");
+  shareData().then(function(d){return remote.sb.from("flow_shares").insert({id:code,user_id:remote.uid,flow:id,data:d,updated_at:now})}).then(function(r){if(r.error)throw r.error;
+    if(cur!==id)return;share={id:code,updated_at:now};shareShow();copyLink()}).catch(shareErr)};
+$("shupd").onclick=function(){if(!share)return;var s=share,now=new Date().toISOString();shareShow("Updating...");
+  shareData().then(function(d){return remote.sb.from("flow_shares").update({data:d,updated_at:now}).eq("id",s.id)}).then(function(r){if(r.error)throw r.error;
+    share={id:s.id,updated_at:now};shareShow();toast("The link now shows the flow as it is")}).catch(shareErr)};
+$("shstop").onclick=function(){if(!share)return;var s=share;$("shr").open=false;
+  ask("Stop sharing this flow?","The link stops working for everyone who has it. A new link can be made at any time, but it will be a different one.","Stop sharing",function(){
+    remote.sb.from("flow_shares").delete().eq("id",s.id).then(function(r){if(r.error)throw r.error;share=null;toast("The link no longer works")}).catch(function(){toast("That did not work. The link is still active.")})})};
+function copyLink(){var el=$("shlink");if(!share)return;var done=function(){toast("Link copied")};el.focus();el.select();
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(el.value).then(done,function(){try{if(document.execCommand("copy"))done()}catch(e){}});
+  else try{if(document.execCommand("copy"))done()}catch(e){}}
+$("shcopy").onclick=copyLink;$("shlink").onclick=function(){this.select()};
+/* a visitor: the shared flow and nothing else */
+function startView(d){VIEW=true;remote=null;document.body.classList.add("viewing");charts={};projects={list:[],updated:0};
+  var c=normChart(d.flow,"shared");charts[c.id]=c;Object.keys(d.images||{}).forEach(function(id){if(typeof d.images[id]==="string"&&/^data:image\//.test(d.images[id]))IMG[id]=d.images[id]});
+  $("vmsg").hidden=true;$("auth").hidden=true;$("app").hidden=false;$("side").hidden=true;$("title").readOnly=true;$("title").tabIndex=-1;
+  $("ntext").readOnly=true;$("ntext").placeholder="No notes for this step.";document.title=c.name+" \u00b7 Flowboxer";
+  started=true;openChart(c.id);fit();
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){SZ={};render();fit()})}
+function viewMsg(t,d){$("auth").hidden=true;$("app").hidden=true;$("vmsg").hidden=false;$("vmt").textContent=t;$("vmd").textContent=d;$("vml").href=location.pathname}
 
 $("bdelflow").onclick=function(){var c=chart();if(!c)return;var n=c.nodes.length;
   ask('Are you sure you want to delete "'+c.name+'"?',"The flow with its "+(n===1?"one node":n+" nodes")+", notes and figures is removed for good. This cannot be undone.","Delete",function(){if(chart()===c)deleteChart()})};
@@ -1273,14 +1349,14 @@ $("xtxt").onclick=function(){$("exp").open=false;var s="",seen={};
 
 /* ---------- storage (Supabase table flow_docs, one row per flow). The browser keeps a copy so the page opens at once and survives a lost connection. ---------- */
 var remote=null,pending=0,busy={},again={},timers={},failed=false,PFX="",unsynced={},dirty={};
-function lsRaw(k,v){try{if(v===undefined)return localStorage.getItem(PFX+k);localStorage.setItem(PFX+k,v)}catch(e){return null}}
-function ls(k,v){try{if(v===undefined){var r=localStorage.getItem(PFX+k);return r?JSON.parse(r):null}localStorage.setItem(PFX+k,JSON.stringify(v))}catch(e){return null}}
-function saveLocal(){var keep={};Object.keys(charts).forEach(function(id){if(!charts[id].ex)keep[id]=charts[id]});ls("fb:charts",keep);ls("fb:unsynced",unsynced);ls("fb:projects",projects)}
+function lsRaw(k,v){if(VIEW)return null;try{if(v===undefined)return localStorage.getItem(PFX+k);localStorage.setItem(PFX+k,v)}catch(e){return null}}
+function ls(k,v){if(VIEW)return null;try{if(v===undefined){var r=localStorage.getItem(PFX+k);return r?JSON.parse(r):null}localStorage.setItem(PFX+k,JSON.stringify(v))}catch(e){return null}}
+function saveLocal(){if(VIEW)return;var keep={};Object.keys(charts).forEach(function(id){if(!charts[id].ex)keep[id]=charts[id]});ls("fb:charts",keep);ls("fb:unsynced",unsynced);ls("fb:projects",projects)}
 function status(){var el=$("status");
   if(!remote){el.dataset.s=pending?"saving":"ok";el.textContent=pending?"Saving":"Saved in this browser";return}
   if(failed){el.dataset.s="local";el.textContent="Not synced, kept on this device";return}
   el.dataset.s=pending?"saving":"ok";el.textContent=pending?"Saving":"Saved"}
-function persist(id){dirty[id]=true;if(remote)unsynced[id]=1;saveLocal();
+function persist(id){if(VIEW)return;dirty[id]=true;if(remote)unsynced[id]=1;saveLocal();
   if(!timers[id])pending++;clearTimeout(timers[id]);timers[id]=setTimeout(function(){timers[id]=0;push(id)},700);status()}
 function push(id){
   var doc=id===PK?projects:charts[id];
@@ -1360,7 +1436,16 @@ $("bfile").onchange=function(){var f=this.files[0];this.value="";if(!f)return;f.
     try{Object.keys(localStorage).forEach(function(k){if(k.indexOf(PFX+"fb:")===0&&k!==PFX+"fb:imgq")localStorage.removeItem(k)})}catch(e){}
     pics.then(function(){location.reload()})})})};
 
-if(!CFG.url&&!CFG.key){   /* no account: straight into the editor, flows stay in this browser */
+var SHARE="";try{SHARE=(new URLSearchParams(location.search).get("share")||"").replace(/[^A-Za-z0-9]/g,"")}catch(e){}
+if(SHARE){   /* a view-only link: no sign-in, just that one flow */
+  VIEW=true;
+  if(!window.supabase||!/^https:\/\/.+/.test(CFG.url||"")||!CFG.key)viewMsg("This link cannot be opened here","This copy of Flowboxer is not connected to a database, so it has no shared flows.");
+  else{viewMsg("Opening the shared flow...","");$("vml").hidden=true;
+    sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+    sb.rpc("get_flow_share",{code:SHARE}).then(function(r){if(r.error)throw r.error;var d=r.data;
+      if(!d||!d.flow||!Array.isArray(d.flow.nodes)){$("vml").hidden=false;viewMsg("This link does not work","The flow is no longer shared, or the link is incomplete.");return}
+      startView(d)}).catch(function(){$("vml").hidden=false;viewMsg("Could not open the shared flow","Check your connection and reload the page.")})}
+}else if(!CFG.url&&!CFG.key){   /* no account: straight into the editor, flows stay in this browser */
   $("auth").hidden=true;$("app").hidden=false;started=true;start(null);
 }else if(!window.supabase||!/^https:\/\/.+/.test(CFG.url||"")||!CFG.key||/PASTE/.test(CFG.key)){
   showAuth();["aemail","apass"].forEach(function(id){$(id).parentNode.hidden=true});$("ago").hidden=true;$("aswap").hidden=true;

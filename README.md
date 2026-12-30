@@ -19,12 +19,14 @@ It is the same page as `index.html` with the two Supabase values left empty.
 
 `index.html` already contains the project URL and publishable key from your Timeboxer page, so both tools share one Supabase project and one login.
 
-1. In Supabase, open **SQL Editor**, paste the full contents of `setup.sql`, and click **Run**. This adds one new table, `flow_docs`. It does not touch the Timeboxer table.
+1. In Supabase, open **SQL Editor**, paste the full contents of `setup.sql`, and click **Run**. This adds two tables, `flow_docs` for your flows and `flow_shares` for view-only links. It does not touch the Timeboxer table.
 2. Create a new repository on GitHub, for example `flowboxer`, and upload `index.html`.
 3. Go to **Settings > Pages**, choose **Deploy from a branch**, branch `main`, folder `/ (root)`, and save.
 4. After a minute the site is live at `https://YOUR-USERNAME.github.io/flowboxer/`. Sign in with your Timeboxer username and password.
 
 If you skip step 1, the page still opens but shows a yellow note and keeps your flows on that device only.
+
+**If you set Flowboxer up before version 0.16:** run `setup.sql` once more in the SQL Editor to switch on sharing. Every statement in it is safe to repeat, and your flows are not touched. Until you do, everything else works and the **Share** menu tells you that this step is missing.
 
 ## Setup from scratch
 
@@ -59,11 +61,12 @@ Follow the Timeboxer README (create a Supabase project, switch off **Confirm ema
 | Reorder | Drag the node up or down between its siblings. `Alt`+`Up` and `Alt`+`Down` do the same from the keyboard. |
 | Move between nodes | Arrow keys |
 | Undo, redo | `Ctrl`/`Cmd`+`Z`, `Ctrl`/`Cmd`+`Shift`+`Z` |
-| Move the page, zoom | Hold `Space` and drag, or scroll. `Shift`+scroll moves left and right. The middle mouse button also drags the page. `Ctrl`/`Cmd`+scroll or the buttons bottom right zoom. **Fit** shows everything. |
+| Move the page, zoom | Hold `Space` and drag, or scroll. `Shift`+scroll moves left and right. The middle mouse button also drags the page. `Ctrl`/`Cmd`+scroll zooms, 10% for each notch of the wheel; the buttons bottom right zoom too. **Fit** shows everything. |
 | Undo your own placing | **Tidy** (bottom right) puts every node back in automatic order. |
 | More flows | The list on the left shows every flow. **+ Flow** makes one, a click opens one. Double-click a name in the list to rename that flow right there, or click the name at the top. Hide or show the list with the **Flows** button, or with the arrow in its corner. |
 | Projects | **+ Project** makes a folder for flows. Drag a flow from the list onto a project to put it there, or onto **Unsorted** to take it out again. A click on a project folds it. Point at a project for its buttons: new flow in it, rename, remove. Removing a project keeps its flows; they go back to Unsorted. |
 | Delete a flow | **Delete flow**, next to Export. It asks first. |
+| Share a flow | **Share > Create a view-only link**. Anyone who has the link opens the flow on the website without an account. They can move around, zoom, read notes, to-dos and figures, and save a picture. They cannot change anything. The link shows the flow as it was when you made it; **Update it to the flow as it is now** refreshes it, **Stop sharing** switches it off. |
 | Get it out | **Export**: picture (.png), vector picture (.svg), a text outline with notes and to-dos on the clipboard, or a **flow file (.json)** that holds the flow with its notes, to-dos and figures. |
 | Open a flow file | **Open a flow file...** at the bottom of the list. If that flow is already there, it is opened as a copy. |
 
@@ -74,6 +77,7 @@ Follow the Timeboxer README (create a Supabase project, switch off **Confirm ema
 - **Placing is automatic except for nodes without a parent.** Those stay where you drop them, and a node whose connector you delete stays where it was. Whenever two such trees would lie on top of each other, the smaller one steps aside to the nearest free place. **Tidy** puts everything back in automatic order.
 - **Backups.** **Account > Download backup (.json)** saves all flows, with their figures, as one file. **Account > Restore from backup** loads it again.
 - **Where projects are kept.** The names of your projects are one more row in the same `flow_docs` table (key `cfg:projects`), so they follow you to every computer with no extra setup. Each flow remembers which project it is in. Which projects are folded, and whether the list is hidden, is remembered per browser.
+- **How sharing works.** A share is a copy of the flow, with its figures, stored in `flow_shares` under a random code of 24 letters and digits. The link is the page address plus `?share=` and that code. A visitor cannot read the table: the database gives out one share, and only to someone who passes its exact code. There is no password, so treat the link like the flow itself. Deleting a flow removes its link.
 - **Where figures are kept.** A pasted picture is made at most 1500 points wide and stored apart from the flow, so flows stay quick to save. With an account each picture is its own row in the same `flow_docs` table (no extra setup), and it is fetched when you open that node's notes. Without an account it is kept in that browser's own database.
 - **Two PCs at once.** The last save wins per flow. Reload the page when you switch PC.
 - **Status indicator.** "Saved" means the data reached the database. "Not synced, kept on this device" means it did not; check your connection, whether `setup.sql` was run, and whether the Supabase project is paused.
